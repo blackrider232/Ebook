@@ -2,15 +2,16 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1120">
   <title>Hà Nội — Kết nối, Đầu tư và Phát triển | E-Brochure 2026</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="app-header">
+  <header class="app-header" id="appHeader">
     <div class="brand-group">
       <div class="brand-badge" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M3 21h18"></path>
           <path d="M5 21V7l7-4 7 4v14"></path>
           <path d="M9 21v-5a3 3 0 0 1 6 0v5"></path>
@@ -24,9 +25,22 @@
 
     <nav class="header-controls" aria-label="Công cụ điều khiển Ebook">
       <div class="lang-switch" role="group" aria-label="Chọn ngôn ngữ">
-        <button type="button" class="lang-btn" id="langViBtn" aria-pressed="true">VN Tiếng Việt</button>
-        <button type="button" class="lang-btn" id="langEnBtn" aria-pressed="false">EN English</button>
+        <button type="button" class="lang-btn" id="langViBtn" aria-pressed="true">
+          <span class="lang-short">VN</span><span class="lang-full"> Tiếng Việt</span>
+        </button>
+        <button type="button" class="lang-btn" id="langEnBtn" aria-pressed="false">
+          <span class="lang-short">EN</span><span class="lang-full"> English</span>
+        </button>
       </div>
+
+      <a class="icon-btn icon-btn-accent" id="downloadPdfLink" href="https://drive.google.com/uc?export=download&amp;id=1q8cDy1TZ5OBGNK7zH5eNkig_nV7A2aGW" target="_blank" rel="noopener noreferrer" aria-label="Tải file PDF gốc bản Tiếng Việt">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span class="btn-label" id="downloadPdfLabel">Tải PDF</span>
+      </a>
 
       <button type="button" class="icon-btn" id="openTocBtn" aria-label="Mở mục lục và danh sách trang">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -38,53 +52,67 @@
         <span class="btn-label" id="tocBtnLabel">Mục lục</span>
       </button>
 
-      <a class="icon-btn icon-btn-accent" id="downloadPdfLink" href="https://drive.google.com/uc?export=download&amp;id=1q8cDy1TZ5OBGNK7zH5eNkig_nV7A2aGW" target="_blank" rel="noopener noreferrer" aria-label="Tải file PDF gốc bản Tiếng Việt">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-          <polyline points="7 10 12 15 17 10"></polyline>
-          <line x1="12" y1="15" x2="12" y2="3"></line>
-        </svg>
-        <span class="btn-label" id="downloadPdfLabel">Tải PDF</span>
-      </a>
+      <!-- Desktop secondary controls (hidden on mobile < 860px, accessible via mobile settings sheet) -->
+      <div class="desktop-only-tools">
+        <button type="button" class="icon-btn" id="viewModeBtn" aria-pressed="false" aria-label="Chuyển chế độ xem 1 trang hoặc 2 trang">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"></path>
+            <path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"></path>
+          </svg>
+          <span class="btn-label" id="viewModeLabel">2 trang</span>
+        </button>
 
-      <button type="button" class="icon-btn" id="viewModeBtn" aria-pressed="false" aria-label="Chuyển chế độ xem 1 trang hoặc 2 trang">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"></path>
-          <path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"></path>
-        </svg>
-        <span class="btn-label" id="viewModeLabel">2 trang</span>
-      </button>
+        <button type="button" class="icon-btn" id="soundToggleBtn" aria-pressed="true" aria-label="Bật hoặc tắt âm thanh lật trang">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </button>
 
-      <button type="button" class="icon-btn" id="soundToggleBtn" aria-pressed="true" aria-label="Bật hoặc tắt âm thanh lật trang">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-        </svg>
-      </button>
+        <button type="button" class="icon-btn" id="autoPlayBtn" aria-pressed="false" aria-label="Tự động trình chiếu lật trang">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+        </button>
 
-      <button type="button" class="icon-btn" id="autoPlayBtn" aria-pressed="false" aria-label="Tự động trình chiếu lật trang">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polygon points="5 3 19 12 5 21 5 3"></polygon>
-        </svg>
-      </button>
+        <button type="button" class="icon-btn" id="themeToggleBtn" aria-pressed="false" aria-label="Đổi nền sáng hoặc tối">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
 
-      <button type="button" class="icon-btn" id="themeToggleBtn" aria-pressed="false" aria-label="Đổi nền sáng hoặc tối">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="4"></circle>
-          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-        </svg>
-      </button>
+        <button type="button" class="icon-btn" id="fullscreenBtn" aria-pressed="false" aria-label="Chế độ toàn màn hình">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+          </svg>
+        </button>
+      </div>
 
-      <button type="button" class="icon-btn" id="fullscreenBtn" aria-pressed="false" aria-label="Chế độ toàn màn hình">
+      <!-- Mobile compact options trigger -->
+      <button type="button" class="icon-btn mobile-only-btn" id="openSettingsBtn" aria-label="Mở tùy chọn hiển thị">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+          <circle cx="12" cy="12" r="1.5"></circle>
+          <circle cx="19" cy="12" r="1.5"></circle>
+          <circle cx="5" cy="12" r="1.5"></circle>
         </svg>
       </button>
     </nav>
   </header>
 
   <main class="stage-main" id="stageMain">
+    <!-- Subtle top chapter badge on mobile portrait -->
+    <div class="mobile-chapter-pill" id="mobileChapterPill" aria-live="polite">Bìa trước</div>
+
+    <!-- Exit immersive full-page mode button -->
+    <button type="button" class="exit-immersive-btn" id="exitImmersiveBtn" aria-label="Hiện lại thanh công cụ" hidden>
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"></path>
+      </svg>
+      <span id="exitImmersiveLabel">Hiện công cụ</span>
+    </button>
+
     <button type="button" class="stage-nav-btn stage-nav-prev" id="prevSpreadBtn" aria-label="Trang trước" disabled>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <polyline points="15 18 9 12 15 6"></polyline>
@@ -112,23 +140,34 @@
 
     <p class="gesture-hint" id="gestureHint">Kéo góc trang, bấm mép sách hoặc dùng phím ← → để lật trang • Lăn chuột để phóng to bản đồ</p>
 
-    <div class="zoom-pill" role="group" aria-label="Phóng to thu nhỏ bản đồ">
-      <button type="button" class="zoom-btn" id="zoomOutBtn" aria-label="Thu nhỏ">−</button>
-      <button type="button" class="zoom-readout" id="zoomResetBtn" aria-label="Đặt lại tỷ lệ phóng to 100%">100%</button>
-      <button type="button" class="zoom-btn" id="zoomInBtn" aria-label="Phóng to">+</button>
+    <div class="stage-bottom-controls">
+      <div class="zoom-pill" role="group" aria-label="Phóng to thu nhỏ bản đồ">
+        <button type="button" class="zoom-btn" id="zoomOutBtn" aria-label="Thu nhỏ">−</button>
+        <button type="button" class="zoom-readout" id="zoomResetBtn" aria-label="Đặt lại tỷ lệ phóng to 100%">100%</button>
+        <button type="button" class="zoom-btn" id="zoomInBtn" aria-label="Phóng to">+</button>
+        <span class="pill-divider" aria-hidden="true"></span>
+        <button type="button" class="zoom-btn immersive-toggle-btn" id="immersiveBtn" aria-pressed="false" aria-label="Chế độ xem toàn trang ẩn thanh công cụ">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
+      </div>
     </div>
   </main>
 
-  <footer class="app-footer">
+  <footer class="app-footer" id="appFooter">
     <div class="footer-nav-cluster">
-      <button type="button" class="mini-nav-btn" id="firstPageBtn" aria-label="Về trang bìa đầu" disabled>
+      <button type="button" class="mini-nav-btn hide-on-mobile" id="firstPageBtn" aria-label="Về trang bìa đầu" disabled>
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="11 17 6 12 11 7"></polyline>
           <polyline points="18 17 13 12 18 7"></polyline>
         </svg>
       </button>
-      <button type="button" class="mini-nav-btn" id="footerPrevBtn" aria-label="Lùi trang" disabled>
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <button type="button" class="mini-nav-btn thumb-nav-btn" id="footerPrevBtn" aria-label="Lùi trang" disabled>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="15 18 9 12 15 6"></polyline>
         </svg>
       </button>
@@ -136,17 +175,17 @@
 
     <div class="scrubber-wrap">
       <input type="range" class="page-slider" id="pageSlider" min="1" max="48" value="1" aria-label="Thanh trượt chọn trang">
-      <span class="page-counter" id="pageCounter">Trang 1 / 48</span>
+      <button type="button" class="page-counter-btn" id="pageCounter" aria-label="Mở danh sách 48 trang">1 / 48</button>
     </div>
 
     <div class="footer-nav-cluster">
       <span class="chapter-indicator" id="chapterIndicator">Bìa trước</span>
-      <button type="button" class="mini-nav-btn" id="footerNextBtn" aria-label="Tiến trang">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <button type="button" class="mini-nav-btn thumb-nav-btn" id="footerNextBtn" aria-label="Tiến trang">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="9 18 15 12 9 6"></polyline>
         </svg>
       </button>
-      <button type="button" class="mini-nav-btn" id="lastPageBtn" aria-label="Đến trang bìa cuối">
+      <button type="button" class="mini-nav-btn hide-on-mobile" id="lastPageBtn" aria-label="Đến trang bìa cuối">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="13 17 18 12 13 7"></polyline>
           <polyline points="6 17 11 12 6 7"></polyline>
@@ -155,16 +194,18 @@
     </div>
   </footer>
 
+  <!-- Table of Contents & 48-Page Grid Drawer / Mobile Bottom Sheet -->
   <dialog id="tocDialog" class="toc-dialog" closedby="any" aria-labelledby="tocTitle">
+    <div class="sheet-grabber" aria-hidden="true"></div>
     <div class="toc-header">
-      <h2 id="tocTitle">Mục lục & Danh sách trang</h2>
+      <h2 id="tocTitle">Mục lục &amp; Danh sách trang</h2>
       <form method="dialog">
         <button type="submit" class="icon-btn" id="closeTocBtn" aria-label="Đóng mục lục">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
-          <span id="closeTocLabel">Đóng</span>
+          <span class="btn-label" id="closeTocLabel">Đóng</span>
         </button>
       </form>
     </div>
@@ -198,6 +239,74 @@
           </svg>
           <span id="tocPdfEnLabel">PDF Tiếng Anh (49.2 MB)</span>
         </a>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Mobile Quick Settings Bottom Sheet -->
+  <dialog id="settingsDialog" class="settings-dialog" closedby="any" aria-labelledby="settingsTitle">
+    <div class="sheet-grabber" aria-hidden="true"></div>
+    <div class="toc-header">
+      <h2 id="settingsTitle">Tùy chọn hiển thị</h2>
+      <form method="dialog">
+        <button type="submit" class="icon-btn" id="closeSettingsBtn" aria-label="Đóng tùy chọn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </form>
+    </div>
+
+    <div class="settings-body">
+      <div class="settings-grid">
+        <button type="button" class="setting-tile" id="mImmersiveBtn" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+          <span id="mImmersiveLabel">Xem toàn trang</span>
+        </button>
+
+        <button type="button" class="setting-tile" id="mViewModeBtn" aria-pressed="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"></path>
+            <path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"></path>
+          </svg>
+          <span id="mViewModeLabel">Chế độ 1 trang</span>
+        </button>
+
+        <button type="button" class="setting-tile" id="mSoundBtn" aria-pressed="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+          <span id="mSoundLabel">Âm thanh lật giấy</span>
+        </button>
+
+        <button type="button" class="setting-tile" id="mAutoPlayBtn" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <span id="mAutoPlayLabel">Tự động lật</span>
+        </button>
+
+        <button type="button" class="setting-tile" id="mThemeBtn" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <span id="mThemeLabel">Nền Sáng / Tối</span>
+        </button>
+
+        <button type="button" class="setting-tile" id="mFullscreenBtn" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+          </svg>
+          <span id="mFullscreenLabel">Toàn màn hình</span>
+        </button>
       </div>
     </div>
   </dialog>

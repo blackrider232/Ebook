@@ -22,13 +22,23 @@
       tocPdfEn: 'PDF Tiếng Anh (49.2 MB)',
       viewDouble: '2 trang',
       viewSingle: '1 trang',
-      gestureHint: 'Kéo góc trang, bấm mép sách hoặc dùng phím ← → để lật trang • Lăn chuột để phóng to bản đồ',
+      gestureDesktop: 'Kéo góc trang, bấm mép sách hoặc dùng phím ← → để lật trang • Lăn chuột để phóng to bản đồ',
+      gestureMobile: 'Vuốt ngang lật trang • Chụm 2 ngón / chạm đúp phóng to',
       tocTitle: 'Mục lục & Danh sách trang',
       closeLabel: 'Đóng',
       tabChapters: 'Chuyên mục chính',
       tabThumbs: 'Tất cả 48 trang',
       pageLabel: 'Trang',
-      pageAltPrefix: 'Trang'
+      pageAltPrefix: 'Trang',
+      settingsTitle: 'Tùy chọn hiển thị',
+      mImmersive: 'Xem toàn trang',
+      exitImmersive: 'Hiện công cụ',
+      mViewSingle: 'Đang xem: 1 trang',
+      mViewDouble: 'Đang xem: 2 trang',
+      mSound: 'Âm thanh lật giấy',
+      mAutoPlay: 'Tự động lật',
+      mTheme: 'Nền Sáng / Tối',
+      mFullscreen: 'Toàn màn hình'
     },
     en: {
       htmlTitle: 'Ha Noi — Connecting Opportunities for Investment and Development | E-Brochure 2026',
@@ -42,13 +52,23 @@
       tocPdfEn: 'English PDF (49.2 MB)',
       viewDouble: '2 Pages',
       viewSingle: '1 Page',
-      gestureHint: 'Drag page corners, click edges, or press ← → to flip • Scroll wheel to zoom into maps',
+      gestureDesktop: 'Drag page corners, click edges, or press ← → to flip • Scroll wheel to zoom into maps',
+      gestureMobile: 'Swipe to flip • Pinch or double-tap to zoom maps',
       tocTitle: 'Table of Contents & Pages',
       closeLabel: 'Close',
       tabChapters: 'Key Sections',
       tabThumbs: 'All 48 Pages',
       pageLabel: 'Page',
-      pageAltPrefix: 'Page'
+      pageAltPrefix: 'Page',
+      settingsTitle: 'Display Options',
+      mImmersive: 'Full-Page Reading',
+      exitImmersive: 'Show Controls',
+      mViewSingle: 'Layout: 1 Page',
+      mViewDouble: 'Layout: 2 Pages',
+      mSound: 'Page Flip Sound',
+      mAutoPlay: 'Auto-Flip Slideshow',
+      mTheme: 'Light / Dark Theme',
+      mFullscreen: 'Fullscreen'
     }
   };
 
@@ -70,25 +90,27 @@
     { page: 44, vi: 'Mô hình Làng trong Phố - Phố trong Làng & Bìa sau', en: 'Village-in-City Model & Back Cover' }
   ];
 
+  const isCoarsePointer = () => window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
+
   // State
   const state = {
     lang: 'vi',
     singleMode: false,
     manualModeOverride: null, // null | 'single' | 'double'
-    currentPage: 1, // 1..48 (in double mode: 1 for spread 0, even left page for inner spreads, 48 for spread 24)
+    currentPage: 1,
     soundEnabled: true,
     autoPlayTimer: null,
     theme: 'dark',
+    immersive: false,
     pageW: 400,
     pageH: 400,
-    canvasPad: 80,
+    canvasPad: 60,
     dpr: Math.min(window.devicePixelRatio || 1, 2),
     zoom: 1,
     panX: 0,
     panY: 0
   };
 
-  // Image cache: key = `${lang}:${pageNum}`
   const imgCache = new Map();
 
   // DOM References
@@ -106,8 +128,14 @@
   const autoPlayBtn = document.getElementById('autoPlayBtn');
   const themeToggleBtn = document.getElementById('themeToggleBtn');
   const fullscreenBtn = document.getElementById('fullscreenBtn');
+  const openSettingsBtn = document.getElementById('openSettingsBtn');
 
   const stageMain = document.getElementById('stageMain');
+  const mobileChapterPill = document.getElementById('mobileChapterPill');
+  const immersiveBtn = document.getElementById('immersiveBtn');
+  const exitImmersiveBtn = document.getElementById('exitImmersiveBtn');
+  const exitImmersiveLabel = document.getElementById('exitImmersiveLabel');
+
   const zoomViewport = document.getElementById('zoomViewport');
   const bookWrapper = document.getElementById('bookWrapper');
   const leftSlot = document.getElementById('leftSlot');
@@ -144,7 +172,28 @@
   const tocPdfViLabel = document.getElementById('tocPdfViLabel');
   const tocPdfEnLabel = document.getElementById('tocPdfEnLabel');
 
-  // Helper: Resolve page & thumbnail URLs (compatible with both Web Folder & Standalone Single-File HTML)
+  const settingsDialog = document.getElementById('settingsDialog');
+  const settingsTitle = document.getElementById('settingsTitle');
+  const mImmersiveBtn = document.getElementById('mImmersiveBtn');
+  const mImmersiveLabel = document.getElementById('mImmersiveLabel');
+  const mViewModeBtn = document.getElementById('mViewModeBtn');
+  const mViewModeLabel = document.getElementById('mViewModeLabel');
+  const mSoundBtn = document.getElementById('mSoundBtn');
+  const mSoundLabel = document.getElementById('mSoundLabel');
+  const mAutoPlayBtn = document.getElementById('mAutoPlayBtn');
+  const mAutoPlayLabel = document.getElementById('mAutoPlayLabel');
+  const mThemeBtn = document.getElementById('mThemeBtn');
+  const mThemeLabel = document.getElementById('mThemeLabel');
+  const mFullscreenBtn = document.getElementById('mFullscreenBtn');
+  const mFullscreenLabel = document.getElementById('mFullscreenLabel');
+
+  // Feature-detect native Fullscreen support (iOS iPhone Safari disables requestFullscreen on non-video elements)
+  const canFullscreen = Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  if (!canFullscreen) {
+    if (fullscreenBtn) fullscreenBtn.style.display = 'none';
+    if (mFullscreenBtn) mFullscreenBtn.hidden = true;
+  }
+
   function pad2(n) {
     return String(n).padStart(2, '0');
   }
@@ -207,7 +256,7 @@
     }
   }
 
-  // Web Audio API subtle paper flip sound (zero external MP3 dependency)
+  // Web Audio API subtle paper flip sound
   let audioCtx = null;
   function playFlipSound() {
     if (!state.soundEnabled) return;
@@ -253,11 +302,6 @@
     }
   }
 
-  // Spread mapping helpers
-  // In Double Mode:
-  // spreadIndex 0 -> [null, 1]
-  // spreadIndex k (1..23) -> [2k, 2k+1]
-  // spreadIndex 24 -> [48, null]
   function pageToSpreadIndex(page) {
     if (page <= 1) return 0;
     if (page >= TOTAL_PAGES) return TOTAL_PAGES / 2;
@@ -287,13 +331,36 @@
     return active;
   }
 
-  // Layout Sizing
+  // =========================================================================
+  // RESPONSIVE LAYOUT METRICS (Optimized for S25 Ultra, iPhone 14 Pro & Pro Max)
+  // =========================================================================
   function updateLayoutMetrics() {
     const rect = stageMain.getBoundingClientRect();
-    const availW = Math.max(260, rect.width - 104);
-    const availH = Math.max(240, rect.height - 36);
+    const cs = window.getComputedStyle(stageMain);
+    const safePadX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    const innerW = Math.max(240, rect.width - safePadX);
+    const innerH = Math.max(200, rect.height);
 
-    const autoSingle = rect.width < 760 || availW / availH < 1.08;
+    const isMobilePortrait = rect.width < 768 && innerH >= innerW * 0.92;
+    const isLandscapePhone = innerH <= 500 && innerW > innerH;
+
+    let availW;
+    let availH;
+
+    if (isMobilePortrait) {
+      // Edge-to-edge full-width page on mobile portrait (97% of screen width!)
+      availW = innerW - 12;
+      // Reserve clean vertical room for chapter pill above & zoom pill below so zero UI overlaps the page
+      availH = innerH - (state.immersive ? 16 : 84);
+    } else if (isLandscapePhone) {
+      availW = innerW - (state.immersive ? 96 : 112);
+      availH = innerH - 12;
+    } else {
+      availW = Math.max(260, innerW - 104);
+      availH = Math.max(240, innerH - 32);
+    }
+
+    const autoSingle = isMobilePortrait || (!isLandscapePhone && rect.width < 768) || availW / availH < 1.15;
     if (state.manualModeOverride === 'single') {
       state.singleMode = true;
     } else if (state.manualModeOverride === 'double') {
@@ -311,10 +378,12 @@
       bookWrapper.classList.remove('single-mode');
     }
 
-    state.pageW = Math.max(200, pageSize);
+    state.pageW = Math.max(180, pageSize);
     state.pageH = state.pageW;
-    state.canvasPad = Math.round(Math.max(50, state.pageW * 0.22));
-    state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    state.canvasPad = Math.round(Math.max(36, state.pageW * 0.18));
+    // Full 3x Super Retina / QHD+ canvas sharpness on mobile phones; 2x on large desktop spreads
+    const maxDpr = state.pageW <= 520 ? 3 : 2;
+    state.dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
 
     const bookW = state.singleMode ? state.pageW : state.pageW * 2;
     const bookH = state.pageH;
@@ -328,14 +397,20 @@
     flipCanvas.width = Math.round(cw * state.dpr);
     flipCanvas.height = Math.round(ch * state.dpr);
 
+    const t = UI_TEXT[state.lang];
+    gestureHint.textContent = isCoarsePointer() ? t.gestureMobile : t.gestureDesktop;
+
     syncStaticDOM();
   }
 
-  // Update resting DOM images & controls
   function syncStaticDOM() {
     const t = UI_TEXT[state.lang];
     viewModeLabel.textContent = state.singleMode ? t.viewSingle : t.viewDouble;
     viewModeBtn.setAttribute('aria-pressed', String(state.singleMode));
+    if (mViewModeBtn) mViewModeBtn.setAttribute('aria-pressed', String(state.singleMode));
+    if (mViewModeLabel) mViewModeLabel.textContent = state.singleMode ? t.mViewSingle : t.mViewDouble;
+
+    const compactCounter = window.innerWidth < 768;
 
     if (state.singleMode) {
       const p = state.currentPage;
@@ -349,12 +424,10 @@
       spineOverlay.classList.add('is-hidden');
       bookWrapper.style.setProperty('--cover-shift', '0px');
 
-      pageCounter.textContent = `${t.pageLabel} ${p} / ${TOTAL_PAGES}`;
+      pageCounter.textContent = compactCounter ? `${p} / ${TOTAL_PAGES}` : `${t.pageLabel} ${p} / ${TOTAL_PAGES}`;
       pageSlider.value = String(p);
 
-      const atStart = p <= 1;
-      const atEnd = p >= TOTAL_PAGES;
-      setNavDisabled(atStart, atEnd);
+      setNavDisabled(p <= 1, p >= TOTAL_PAGES);
     } else {
       const spreadIdx = pageToSpreadIndex(state.currentPage);
       const { left, right } = spreadToPages(spreadIdx);
@@ -381,11 +454,15 @@
 
       if (left && right) {
         spineOverlay.classList.remove('is-hidden');
-        pageCounter.textContent = `${t.pageLabel} ${left}–${right} / ${TOTAL_PAGES}`;
+        pageCounter.textContent = compactCounter
+          ? `${left}–${right} / ${TOTAL_PAGES}`
+          : `${t.pageLabel} ${left}–${right} / ${TOTAL_PAGES}`;
       } else {
         spineOverlay.classList.add('is-hidden');
         const singleP = left || right;
-        pageCounter.textContent = `${t.pageLabel} ${singleP} / ${TOTAL_PAGES}`;
+        pageCounter.textContent = compactCounter
+          ? `${singleP} / ${TOTAL_PAGES}`
+          : `${t.pageLabel} ${singleP} / ${TOTAL_PAGES}`;
       }
 
       const shift = getCoverShiftForSpread(spreadIdx);
@@ -398,6 +475,10 @@
 
     const ch = getCurrentChapter(state.currentPage);
     chapterIndicator.textContent = ch[state.lang];
+    if (mobileChapterPill) {
+      mobileChapterPill.textContent = ch[state.lang];
+      mobileChapterPill.style.visibility = state.immersive ? 'hidden' : 'visible';
+    }
     highlightActiveTocItems();
     preloadNeighbors();
   }
@@ -418,12 +499,11 @@
     active: false,
     dragging: false,
     peeling: false,
-    direction: 'next', // 'next' | 'prev'
-    cornerY: 'bottom', // 'top' | 'bottom'
+    direction: 'next',
+    cornerY: 'bottom',
     pointerX: 0,
     pointerY: 0,
     rafId: null,
-    // Pages involved in current flip:
     staticLeft: null,
     staticRight: null,
     frontPage: null,
@@ -434,12 +514,10 @@
     targetPageAfter: 1
   };
 
-  // Clamp dragged corner P to spine circles so paper cannot stretch or tear
   function clampCornerToSpine(px, py, c0x, c0y, spineX, W, H) {
     let x = px;
     let y = py;
 
-    // 1. Circle centered at same-edge spine point (spineX, c0y) of radius W
     const dx1 = x - spineX;
     const dy1 = y - c0y;
     const d1 = Math.hypot(dx1, dy1);
@@ -448,7 +526,6 @@
       y = c0y + (dy1 / d1) * W;
     }
 
-    // 2. Circle centered at opposite spine point (spineX, H - c0y) of radius hypot(W, H)
     const oppY = H - c0y;
     const maxDiag = Math.hypot(W, H);
     const dx2 = x - spineX;
@@ -459,7 +536,6 @@
       y = oppY + (dy2 / d2) * maxDiag;
     }
 
-    // Prevent exact zero-length fold vector
     if (Math.hypot(x - c0x, y - c0y) < 1.2) {
       x = c0x + (spineX < c0x ? -1.2 : 1.2);
     }
@@ -467,7 +543,6 @@
     return { x, y };
   }
 
-  // Sutherland-Hodgman polygon half-plane clip: keeps points where ((Q - M) . u) * sign >= 0
   function clipPolygonHalfPlane(poly, M, u, sign) {
     const out = [];
     const n = poly.length;
@@ -524,11 +599,7 @@
     const val = hidden ? '0' : '';
     leftSlot.style.opacity = val;
     rightSlot.style.opacity = val;
-    if (hidden) {
-      spineOverlay.style.opacity = '0';
-    } else {
-      spineOverlay.style.opacity = '';
-    }
+    spineOverlay.style.opacity = hidden ? '0' : '';
   }
 
   function clearFlipCanvas() {
@@ -562,7 +633,6 @@
   }
 
   function renderSingleModeFrame(W, H) {
-    // In single mode, sheet always peels from right edge (W, c0y) toward (-W, c0y) with spine at x = 0
     const c0x = W;
     const c0y = flipAnim.cornerY === 'top' ? 0 : H;
     const P = clampCornerToSpine(flipAnim.pointerX, flipAnim.pointerY, c0x, c0y, 0, W, H);
@@ -588,16 +658,14 @@
     const frontImg = getCachedImage(state.lang, flipAnim.frontPage);
     const underImg = getCachedImage(state.lang, flipAnim.underPage);
 
-    // 1. Base drop shadow for single book
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
-    ctx.shadowBlur = 28;
-    ctx.shadowOffsetY = 12;
+    ctx.shadowBlur = 26;
+    ctx.shadowOffsetY = 10;
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, W, H);
     ctx.restore();
 
-    // 2. Underneath page in peeled region
     if (peeledPoly.length >= 3) {
       ctx.save();
       tracePoly(ctx, peeledPoly);
@@ -614,7 +682,6 @@
       ctx.restore();
     }
 
-    // 3. Flat portion of front page
     if (flatPoly.length >= 3) {
       ctx.save();
       tracePoly(ctx, flatPoly);
@@ -623,7 +690,6 @@
       ctx.restore();
     }
 
-    // 4. Shadow cast by folded flap onto flatPoly
     if (foldedPoly.length >= 3 && flatPoly.length >= 3) {
       ctx.save();
       tracePoly(ctx, flatPoly);
@@ -638,7 +704,6 @@
       ctx.restore();
     }
 
-    // 5. Folded back paper surface with cylindrical curl highlight
     if (foldedPoly.length >= 3) {
       ctx.save();
       tracePoly(ctx, foldedPoly);
@@ -674,7 +739,6 @@
 
     const P = clampCornerToSpine(flipAnim.pointerX, flipAnim.pointerY, c0x, c0y, spineX, W, H);
 
-    // Smoothly interpolate cover centering shift as corner travels from c0x to opposite side (2W - c0x)
     const progress = Math.max(0, Math.min(1, Math.abs(c0x - P.x) / (2 * W)));
     const curShift = flipAnim.fromShift + (flipAnim.toShift - flipAnim.fromShift) * progress;
     bookWrapper.classList.add('no-shift-anim');
@@ -711,7 +775,6 @@
     const backImg = getCachedImage(state.lang, flipAnim.backPage);
     const underImg = getCachedImage(state.lang, flipAnim.underPage);
 
-    // 1. Ambient book shadow beneath occupied book areas
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
     ctx.shadowBlur = 30;
@@ -736,14 +799,12 @@
     }
     ctx.restore();
 
-    // 2. Opposite static page
     if (isForward && flipAnim.staticLeft) {
       drawPageOrPlaceholder(staticLeftImg, 0, 0, W, H);
     } else if (!isForward && flipAnim.staticRight) {
       drawPageOrPlaceholder(staticRightImg, W, 0, W, H);
     }
 
-    // 3. Underneath page revealed inside peeledPoly
     const sideOffsetX = isForward ? W : 0;
     if (flipAnim.underPage && peeledPoly.length >= 3) {
       ctx.save();
@@ -751,7 +812,6 @@
       ctx.clip();
       drawPageOrPlaceholder(underImg, sideOffsetX, 0, W, H);
 
-      // Soft cast shadow under the lifted crease
       const underShadowW = Math.min(dist * 0.5, W * 0.38);
       const ug = ctx.createLinearGradient(M.x, M.y, M.x + u.x * underShadowW, M.y + u.y * underShadowW);
       ug.addColorStop(0, 'rgba(0, 0, 0, 0.34)');
@@ -762,7 +822,6 @@
       ctx.restore();
     }
 
-    // 4. Remaining flat portion of turning frontPage
     if (flatPoly.length >= 3) {
       ctx.save();
       tracePoly(ctx, flatPoly);
@@ -771,7 +830,6 @@
       ctx.restore();
     }
 
-    // 5. Central spine crease shadow on active surfaces
     const hasLeftSurface = isForward ? Boolean(flipAnim.staticLeft) : Boolean(flipAnim.underPage || flatPoly.length >= 3);
     const hasRightSurface = isForward ? Boolean(flipAnim.underPage || flatPoly.length >= 3) : Boolean(flipAnim.staticRight);
     if (hasLeftSurface && hasRightSurface) {
@@ -785,7 +843,6 @@
       ctx.fillRect(W - 22, 0, 44, H);
     }
 
-    // 6. Drop shadow cast by foldedPoly onto underlying book pages
     if (foldedPoly.length >= 3) {
       ctx.save();
       ctx.beginPath();
@@ -820,7 +877,6 @@
       ctx.restore();
     }
 
-    // 7. Folded back page image (pure rigid rotation matrix det = +1) + 3D cylindrical curl lighting
     if (foldedPoly.length >= 3) {
       ctx.save();
       tracePoly(ctx, foldedPoly);
@@ -844,7 +900,6 @@
       drawPageOrPlaceholder(backImg, 0, 0, W, H);
       ctx.restore();
 
-      // Cylindrical paper curl highlight & roll shadow perpendicular to fold crease
       const curlW = Math.max(14, Math.min(dist * 0.55, W * 0.38));
       const cg = ctx.createLinearGradient(M.x, M.y, M.x - ux * curlW, M.y - uy * curlW);
       cg.addColorStop(0, 'rgba(0, 0, 0, 0.16)');
@@ -866,11 +921,7 @@
     }
   }
 
-  // Configure flip pages between two spreads (or two single pages)
   function prepareFlipTransition(targetPage, cornerY = 'bottom') {
-    const W = state.pageW;
-    const H = state.pageH;
-
     if (state.singleMode) {
       const cur = state.currentPage;
       if (targetPage === cur || targetPage < 1 || targetPage > TOTAL_PAGES) return false;
@@ -947,12 +998,11 @@
     setDOMSlotsHidden(true);
 
     const H = state.pageH;
-    const arcLift = flipAnim.cornerY === 'bottom' ? -H * 0.16 : H * 0.16;
+    const arcLift = flipAnim.cornerY === 'bottom' ? -H * 0.14 : H * 0.14;
     const t0 = performance.now();
 
     function step(now) {
       const raw = Math.min(1, (now - t0) / durationMs);
-      // Smooth cubic ease-in-out
       const ease = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
 
       flipAnim.pointerX = startPt.x + (endPt.x - startPt.x) * ease;
@@ -980,7 +1030,6 @@
     gestureHint.classList.add('is-faded');
     playFlipSound();
 
-    // Ensure key turning pages are decoded so canvas never flashes blank
     await Promise.all([
       loadPageImage(state.lang, flipAnim.frontPage, 'auto'),
       loadPageImage(state.lang, flipAnim.backPage, 'auto'),
@@ -993,15 +1042,15 @@
 
     if (state.singleMode) {
       if (flipAnim.direction === 'next') {
-        animatePointerAlongArc({ x: W - 2, y: cy }, { x: -W, y: cy }, 540, true);
+        animatePointerAlongArc({ x: W - 2, y: cy }, { x: -W, y: cy }, 480, true);
       } else {
-        animatePointerAlongArc({ x: -W + 2, y: cy }, { x: W, y: cy }, 540, true);
+        animatePointerAlongArc({ x: -W + 2, y: cy }, { x: W, y: cy }, 480, true);
       }
     } else {
       if (flipAnim.direction === 'next') {
-        animatePointerAlongArc({ x: 2 * W - 2, y: cy }, { x: 0, y: cy }, 580, true);
+        animatePointerAlongArc({ x: 2 * W - 2, y: cy }, { x: 0, y: cy }, 550, true);
       } else {
-        animatePointerAlongArc({ x: 2, y: cy }, { x: 2 * W, y: cy }, 580, true);
+        animatePointerAlongArc({ x: 2, y: cy }, { x: 2 * W, y: cy }, 550, true);
       }
     }
   }
@@ -1031,7 +1080,11 @@
   }
 
   // =========================================================================
-  // INTERACTIVE CORNER HOVER PEEL & POINTER DRAG-TO-FLIP
+  // UNIFIED DESKTOP & MOBILE TOUCH GESTURE ENGINE
+  // - Full-page touch swipe left/right with real-time curl (next & prev!)
+  // - 2-finger pinch-to-zoom (100%..400%) + focal midpoint pan
+  // - Double-tap / double-click zoom into tapped map coordinates
+  // - Desktop mouse corner peel preview & drag
   // =========================================================================
   function getBookCoords(clientX, clientY) {
     const rect = bookWrapper.getBoundingClientRect();
@@ -1042,28 +1095,164 @@
     };
   }
 
-  let dragStart = null;
+  let dragSession = null;
+  let pinchState = null;
+  let lastTap = { time: 0, x: 0, y: 0 };
 
+  // 2-Finger Pinch-to-Zoom on Touch Devices
+  stageMain.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        if (dragSession || flipAnim.dragging || flipAnim.peeling) {
+          dragSession = null;
+          finishFlip(false);
+        }
+        const t0 = e.touches[0];
+        const t1 = e.touches[1];
+        const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+        const midX = (t0.clientX + t1.clientX) * 0.5;
+        const midY = (t0.clientY + t1.clientY) * 0.5;
+        pinchState = {
+          startDist: Math.max(10, dist),
+          startZoom: state.zoom,
+          startPanX: state.panX,
+          startPanY: state.panY,
+          startMidX: midX,
+          startMidY: midY
+        };
+        zoomViewport.classList.add('is-panning');
+        gestureHint.classList.add('is-faded');
+      }
+    },
+    { passive: false }
+  );
+
+  stageMain.addEventListener(
+    'touchmove',
+    (e) => {
+      if (pinchState && e.touches.length === 2) {
+        e.preventDefault();
+        const t0 = e.touches[0];
+        const t1 = e.touches[1];
+        const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+        const midX = (t0.clientX + t1.clientX) * 0.5;
+        const midY = (t0.clientY + t1.clientY) * 0.5;
+
+        const nextZoom = Math.max(1, Math.min(4, pinchState.startZoom * (dist / pinchState.startDist)));
+        state.zoom = nextZoom;
+        state.panX = pinchState.startPanX + (midX - pinchState.startMidX);
+        state.panY = pinchState.startPanY + (midY - pinchState.startMidY);
+        applyZoomTransform();
+      }
+    },
+    { passive: false }
+  );
+
+  const endPinch = (e) => {
+    if (pinchState && (!e.touches || e.touches.length < 2)) {
+      pinchState = null;
+      zoomViewport.classList.remove('is-panning');
+      applyZoomTransform();
+    }
+  };
+  stageMain.addEventListener('touchend', endPinch);
+  stageMain.addEventListener('touchcancel', endPinch);
+
+  // Desktop Hover Corner Peel + Pointer Drag (Mouse & Single-Finger Touch)
   flipCanvas.addEventListener('pointermove', (e) => {
-    if (state.zoom > 1.01 || flipAnim.active) return;
+    if (pinchState || state.zoom > 1.01 || flipAnim.active) return;
     const pt = getBookCoords(e.clientX, e.clientY);
     const W = state.pageW;
     const H = state.pageH;
+    const bookW = state.singleMode ? W : 2 * W;
 
-    if (flipAnim.dragging && dragStart) {
-      flipAnim.pointerX = pt.x;
-      flipAnim.pointerY = pt.y;
-      dragStart.lastX = pt.x;
-      dragStart.lastTime = performance.now();
+    if (dragSession) {
+      const dx = pt.x - dragSession.startX;
+      const dy = pt.y - dragSession.startY;
+
+      // Lazy commit direction on touch/drag once finger moves > 7px anywhere on page
+      if (!dragSession.engaged) {
+        if (Math.hypot(dx, dy) < 7) return;
+
+        const cornerY = dragSession.startY < H * 0.42 ? 'top' : 'bottom';
+        const wantNext = dx < 0;
+
+        if (wantNext) {
+          const canNext = state.singleMode
+            ? state.currentPage < TOTAL_PAGES
+            : pageToSpreadIndex(state.currentPage) < TOTAL_PAGES / 2;
+          if (!canNext) {
+            dragSession = null;
+            return;
+          }
+          const target = state.singleMode
+            ? state.currentPage + 1
+            : (spreadToPages(pageToSpreadIndex(state.currentPage) + 1).left || TOTAL_PAGES);
+          if (!prepareFlipTransition(target, cornerY)) {
+            dragSession = null;
+            return;
+          }
+        } else {
+          const canPrev = state.singleMode
+            ? state.currentPage > 1
+            : pageToSpreadIndex(state.currentPage) > 0;
+          if (!canPrev) {
+            dragSession = null;
+            return;
+          }
+          const target = state.singleMode
+            ? state.currentPage - 1
+            : (spreadToPages(pageToSpreadIndex(state.currentPage) - 1).left || 1);
+          if (!prepareFlipTransition(target, cornerY)) {
+            dragSession = null;
+            return;
+          }
+        }
+
+        dragSession.engaged = true;
+        flipAnim.dragging = true;
+        flipAnim.peeling = false;
+        setDOMSlotsHidden(true);
+        gestureHint.classList.add('is-faded');
+      }
+
+      dragSession.lastX = pt.x;
+      dragSession.lastY = pt.y;
+      dragSession.lastTime = performance.now();
+
+      if (state.singleMode) {
+        if (flipAnim.direction === 'next') {
+          // Map swipe displacement dx (negative) smoothly from right edge W across to -W
+          const mappedX = dragSession.isEdgeGrab ? pt.x : W + dx * 1.65;
+          flipAnim.pointerX = Math.max(-W, Math.min(W - 4, mappedX));
+          flipAnim.pointerY = pt.y;
+        } else {
+          // Pulling previous page back from -W toward +W as finger moves right (dx > 0)
+          const mappedX = -W + dx * 1.75;
+          flipAnim.pointerX = Math.max(-W + 4, Math.min(W - 4, mappedX));
+          flipAnim.pointerY = pt.y;
+        }
+      } else {
+        if (flipAnim.direction === 'next') {
+          const mappedX = dragSession.isEdgeGrab ? pt.x : bookW + dx * 1.5;
+          flipAnim.pointerX = Math.max(0, Math.min(bookW - 4, mappedX));
+          flipAnim.pointerY = pt.y;
+        } else {
+          const mappedX = dragSession.isEdgeGrab ? pt.x : dx * 1.5;
+          flipAnim.pointerX = Math.max(4, Math.min(bookW, mappedX));
+          flipAnim.pointerY = pt.y;
+        }
+      }
+
       renderFlipFrame();
       return;
     }
 
-    // Subtle corner peel hover preview on desktop mouse
+    // Subtle corner hover peel preview on desktop mouse only
     if (e.pointerType !== 'mouse') return;
-    const bookW = state.singleMode ? W : 2 * W;
-    const cornerZone = Math.min(76, W * 0.22);
-
+    const cornerZone = Math.min(74, W * 0.22);
     const nearRight = pt.x >= bookW - cornerZone && pt.x <= bookW + 12;
     const nearLeft = !state.singleMode && pt.x >= -12 && pt.x <= cornerZone;
     const nearTop = pt.y >= -12 && pt.y <= cornerZone;
@@ -1083,8 +1272,8 @@
           flipAnim.peeling = true;
           setDOMSlotsHidden(true);
         }
-        flipAnim.pointerX = bookW - 34;
-        flipAnim.pointerY = nearTop ? 26 : H - 26;
+        flipAnim.pointerX = bookW - 32;
+        flipAnim.pointerY = nearTop ? 24 : H - 24;
         renderFlipFrame();
         return;
       }
@@ -1099,8 +1288,8 @@
           flipAnim.peeling = true;
           setDOMSlotsHidden(true);
         }
-        flipAnim.pointerX = 34;
-        flipAnim.pointerY = nearTop ? 26 : H - 26;
+        flipAnim.pointerX = 32;
+        flipAnim.pointerY = nearTop ? 24 : H - 24;
         renderFlipFrame();
         return;
       }
@@ -1111,142 +1300,161 @@
     }
   });
 
-  flipCanvas.addEventListener('pointerleave', () => {
-    if (flipAnim.peeling && !flipAnim.dragging && !flipAnim.active) {
+  flipCanvas.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'mouse' && flipAnim.peeling && !flipAnim.dragging && !flipAnim.active) {
       finishFlip(false);
     }
   });
 
   flipCanvas.addEventListener('pointerdown', (e) => {
-    if (state.zoom > 1.01 || flipAnim.active || e.button !== 0) return;
+    if (pinchState || state.zoom > 1.01 || flipAnim.active) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+
     const pt = getBookCoords(e.clientX, e.clientY);
     const W = state.pageW;
     const H = state.pageH;
     const bookW = state.singleMode ? W : 2 * W;
 
-    if (pt.y < -10 || pt.y > H + 10 || pt.x < -10 || pt.x > bookW + 10) return;
+    if (pt.y < -12 || pt.y > H + 12 || pt.x < -12 || pt.x > bookW + 12) return;
 
-    const edgeBand = state.singleMode ? W * 0.42 : W * 0.45;
-    const cornerY = pt.y < H * 0.45 ? 'top' : 'bottom';
+    const isEdgeGrab = pt.x >= bookW - W * 0.35 || (!state.singleMode && pt.x <= W * 0.35);
 
-    if (pt.x >= bookW - edgeBand) {
-      const canNext = state.singleMode
-        ? state.currentPage < TOTAL_PAGES
-        : pageToSpreadIndex(state.currentPage) < TOTAL_PAGES / 2;
-      if (!canNext) return;
+    // If desktop mouse was already showing corner peel, engage immediately on click/drag
+    dragSession = {
+      pointerId: e.pointerId,
+      pointerType: e.pointerType,
+      clientX: e.clientX,
+      clientY: e.clientY,
+      startX: pt.x,
+      startY: pt.y,
+      lastX: pt.x,
+      lastY: pt.y,
+      isEdgeGrab,
+      engaged: false,
+      startTime: performance.now(),
+      lastTime: performance.now()
+    };
 
-      const target = state.singleMode
-        ? state.currentPage + 1
-        : (spreadToPages(pageToSpreadIndex(state.currentPage) + 1).left || TOTAL_PAGES);
-
-      if (!prepareFlipTransition(target, cornerY)) return;
+    try {
       flipCanvas.setPointerCapture(e.pointerId);
-      flipAnim.dragging = true;
-      flipAnim.peeling = false;
-      setDOMSlotsHidden(true);
-      dragStart = {
-        x: pt.x,
-        y: pt.y,
-        lastX: pt.x,
-        startTime: performance.now(),
-        lastTime: performance.now()
-      };
-      flipAnim.pointerX = Math.min(bookW - 14, pt.x);
-      flipAnim.pointerY = pt.y;
-      gestureHint.classList.add('is-faded');
-      renderFlipFrame();
-    } else if (!state.singleMode && pt.x <= edgeBand) {
-      const curSpread = pageToSpreadIndex(state.currentPage);
-      if (curSpread <= 0) return;
-      const prevPages = spreadToPages(curSpread - 1);
-      const target = prevPages.left || prevPages.right;
-
-      if (!prepareFlipTransition(target, cornerY)) return;
-      flipCanvas.setPointerCapture(e.pointerId);
-      flipAnim.dragging = true;
-      flipAnim.peeling = false;
-      setDOMSlotsHidden(true);
-      dragStart = {
-        x: pt.x,
-        y: pt.y,
-        lastX: pt.x,
-        startTime: performance.now(),
-        lastTime: performance.now()
-      };
-      flipAnim.pointerX = Math.max(14, pt.x);
-      flipAnim.pointerY = pt.y;
-      gestureHint.classList.add('is-faded');
-      renderFlipFrame();
-    } else if (state.singleMode && pt.x <= edgeBand) {
-      // Single mode tap/swipe from left edge -> go to previous page
-      if (state.currentPage <= 1) return;
-      dragStart = {
-        x: pt.x,
-        y: pt.y,
-        singlePrevTap: true,
-        startTime: performance.now()
-      };
-      flipCanvas.setPointerCapture(e.pointerId);
-    }
+    } catch (_) {}
   });
 
+  function zoomAtClientPoint(targetZoom, clientX, clientY) {
+    if (flipAnim.peeling) finishFlip(false);
+    if (targetZoom <= 1.01) {
+      resetZoom();
+      return;
+    }
+    const stageRect = stageMain.getBoundingClientRect();
+    const centerX = stageRect.left + stageRect.width * 0.5;
+    const centerY = stageRect.top + stageRect.height * 0.5;
+    state.zoom = Math.min(4, targetZoom);
+    state.panX = (centerX - clientX) * (state.zoom - 1) * 0.85;
+    state.panY = (centerY - clientY) * (state.zoom - 1) * 0.85;
+    applyZoomTransform();
+  }
+
   function handlePointerRelease(e) {
-    if (dragStart && dragStart.singlePrevTap) {
-      const pt = getBookCoords(e.clientX, e.clientY);
-      const moved = pt.x - dragStart.x;
-      dragStart = null;
-      if (moved > -20) {
-        flipPrev();
+    if (!dragSession || e.pointerId !== dragSession.pointerId) return;
+    const session = dragSession;
+    dragSession = null;
+
+    if (pinchState) {
+      if (flipAnim.dragging || flipAnim.peeling) finishFlip(false);
+      return;
+    }
+
+    const pt = getBookCoords(e.clientX, e.clientY);
+    const W = state.pageW;
+    const H = state.pageH;
+    const bookW = state.singleMode ? W : 2 * W;
+    const dx = pt.x - session.startX;
+    const dy = pt.y - session.startY;
+    const totalDist = Math.hypot(dx, dy);
+    const now = performance.now();
+    const dt = Math.max(1, now - session.startTime);
+    const vx = dx / dt;
+
+    // 1. Tap without drag (< 10px)
+    if (!session.engaged && totalDist < 10) {
+      if (flipAnim.peeling) finishFlip(false);
+
+      // Check touch double-tap to zoom right into tapped map location!
+      if (session.pointerType === 'touch') {
+        const tapGap = now - lastTap.time;
+        const tapDist = Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y);
+        if (tapGap < 300 && tapDist < 32) {
+          lastTap = { time: 0, x: 0, y: 0 };
+          zoomAtClientPoint(2.4, e.clientX, e.clientY);
+          return;
+        }
+        lastTap = { time: now, x: e.clientX, y: e.clientY };
+      }
+
+      // Edge click / tap to turn page
+      const tapZone = state.singleMode ? W * 0.26 : W * 0.34;
+      const cornerY = pt.y < H * 0.42 ? 'top' : 'bottom';
+      if (pt.x >= bookW - tapZone) {
+        if (state.singleMode && state.currentPage < TOTAL_PAGES) {
+          goToPageAnimated(state.currentPage + 1, cornerY);
+        } else if (!state.singleMode && pageToSpreadIndex(state.currentPage) < TOTAL_PAGES / 2) {
+          const nextP = spreadToPages(pageToSpreadIndex(state.currentPage) + 1);
+          goToPageAnimated(nextP.left || nextP.right, cornerY);
+        }
+      } else if (pt.x <= tapZone) {
+        if (state.singleMode && state.currentPage > 1) {
+          goToPageAnimated(state.currentPage - 1, cornerY);
+        } else if (!state.singleMode && pageToSpreadIndex(state.currentPage) > 0) {
+          const prevP = spreadToPages(pageToSpreadIndex(state.currentPage) - 1);
+          goToPageAnimated(prevP.left || prevP.right, cornerY);
+        }
       }
       return;
     }
 
-    if (!flipAnim.dragging || !dragStart) return;
-    const pt = getBookCoords(e.clientX, e.clientY);
-    const W = state.pageW;
-    const H = state.pageH;
-    const bookW = state.singleMode ? W : 2 * W;
+    if (!flipAnim.dragging) return;
+    flipAnim.dragging = false;
     const cy = flipAnim.cornerY === 'top' ? 0 : H;
 
-    const totalDragDist = Math.hypot(pt.x - dragStart.x, pt.y - dragStart.y);
-    const dt = Math.max(1, performance.now() - dragStart.startTime);
-    const vx = (pt.x - dragStart.x) / dt;
-    dragStart = null;
-    flipAnim.dragging = false;
-
-    const isQuickClick = totalDragDist < 10 && dt < 320;
-
     if (state.singleMode) {
-      const shouldCommit = isQuickClick || pt.x < W * 0.58 || vx < -0.3;
-      if (shouldCommit) playFlipSound();
-      const destX = shouldCommit ? -W : W;
-      animatePointerAlongArc({ x: flipAnim.pointerX, y: flipAnim.pointerY }, { x: destX, y: cy }, 380, shouldCommit);
+      if (flipAnim.direction === 'next') {
+        const shouldCommit = dx < -W * 0.2 || flipAnim.pointerX < W * 0.55 || vx < -0.22;
+        if (shouldCommit) playFlipSound();
+        const destX = shouldCommit ? -W : W;
+        animatePointerAlongArc({ x: flipAnim.pointerX, y: flipAnim.pointerY }, { x: destX, y: cy }, 320, shouldCommit);
+      } else {
+        const shouldCommit = dx > W * 0.2 || flipAnim.pointerX > -W * 0.45 || vx > 0.22;
+        if (shouldCommit) playFlipSound();
+        const destX = shouldCommit ? W : -W;
+        animatePointerAlongArc({ x: flipAnim.pointerX, y: flipAnim.pointerY }, { x: destX, y: cy }, 320, shouldCommit);
+      }
       return;
     }
 
     if (flipAnim.direction === 'next') {
-      const shouldCommit = isQuickClick || pt.x < bookW * 0.62 || vx < -0.32;
+      const shouldCommit = flipAnim.pointerX < bookW * 0.62 || dx < -W * 0.28 || vx < -0.26;
       if (shouldCommit) playFlipSound();
       const destX = shouldCommit ? 0 : bookW;
-      animatePointerAlongArc({ x: flipAnim.pointerX, y: flipAnim.pointerY }, { x: destX, y: cy }, 400, shouldCommit);
+      animatePointerAlongArc({ x: flipAnim.pointerX, y: flipAnim.pointerY }, { x: destX, y: cy }, 360, shouldCommit);
     } else {
-      const shouldCommit = isQuickClick || pt.x > bookW * 0.38 || vx > 0.32;
+      const shouldCommit = flipAnim.pointerX > bookW * 0.38 || dx > W * 0.28 || vx > 0.26;
       if (shouldCommit) playFlipSound();
       const destX = shouldCommit ? bookW : 0;
-      animatePointerAlongArc({ x: flipAnim.pointerX, y: flipAnim.pointerY }, { x: destX, y: cy }, 400, shouldCommit);
+      animatePointerAlongArc({ x: flipAnim.pointerX, y: flipAnim.pointerY }, { x: destX, y: cy }, 360, shouldCommit);
     }
   }
 
   flipCanvas.addEventListener('pointerup', handlePointerRelease);
   flipCanvas.addEventListener('pointercancel', () => {
+    dragSession = null;
     if (flipAnim.dragging || flipAnim.peeling) {
-      dragStart = null;
       finishFlip(false);
     }
   });
 
   // =========================================================================
-  // MAP ZOOM & PAN (100% .. 350%)
+  // MAP ZOOM & PAN (100% .. 400%)
   // =========================================================================
   function applyZoomTransform() {
     if (state.zoom <= 1.01) {
@@ -1255,8 +1463,8 @@
       state.panY = 0;
       zoomViewport.classList.remove('is-zoomed');
     } else {
-      const maxPanX = state.pageW * (state.singleMode ? 0.6 : 1.1) * (state.zoom - 1);
-      const maxPanY = state.pageH * 0.6 * (state.zoom - 1);
+      const maxPanX = state.pageW * (state.singleMode ? 0.62 : 1.15) * (state.zoom - 1);
+      const maxPanY = state.pageH * 0.65 * (state.zoom - 1);
       state.panX = Math.max(-maxPanX, Math.min(maxPanX, state.panX));
       state.panY = Math.max(-maxPanY, Math.min(maxPanY, state.panY));
       zoomViewport.classList.add('is-zoomed');
@@ -1269,7 +1477,7 @@
 
   function setZoom(newZoom) {
     if (flipAnim.peeling) finishFlip(false);
-    state.zoom = Math.max(1, Math.min(3.5, newZoom));
+    state.zoom = Math.max(1, Math.min(4, newZoom));
     applyZoomTransform();
   }
 
@@ -1277,64 +1485,108 @@
     setZoom(1);
   }
 
-  zoomInBtn.addEventListener('click', () => setZoom(state.zoom + 0.4));
-  zoomOutBtn.addEventListener('click', () => setZoom(state.zoom - 0.4));
+  zoomInBtn.addEventListener('click', () => setZoom(state.zoom + 0.45));
+  zoomOutBtn.addEventListener('click', () => setZoom(state.zoom - 0.45));
   zoomResetBtn.addEventListener('click', resetZoom);
 
   stageMain.addEventListener(
     'wheel',
     (e) => {
       e.preventDefault();
-      const delta = e.deltaY < 0 ? 0.22 : -0.22;
+      const delta = e.deltaY < 0 ? 0.24 : -0.24;
       setZoom(state.zoom + delta);
     },
     { passive: false }
   );
 
   stageMain.addEventListener('dblclick', (e) => {
-    if (e.target.closest('button, .zoom-pill')) return;
+    if (e.target.closest('button, a, .zoom-pill')) return;
     if (state.zoom > 1.05) {
       resetZoom();
     } else {
-      setZoom(2.2);
+      zoomAtClientPoint(2.3, e.clientX, e.clientY);
     }
   });
 
-  // Drag-to-pan when zoomed in
+  // 1-Finger / Mouse Pan + Double-Tap Reset when zoomed in
   let panDrag = null;
+  let zoomedTap = { time: 0, x: 0, y: 0 };
+
   zoomViewport.addEventListener('pointerdown', (e) => {
-    if (state.zoom <= 1.01 || e.button !== 0) return;
+    if (pinchState || state.zoom <= 1.01) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+
     panDrag = {
+      pointerId: e.pointerId,
+      pointerType: e.pointerType,
+      clientX: e.clientX,
+      clientY: e.clientY,
       startX: e.clientX - state.panX,
-      startY: e.clientY - state.panY
+      startY: e.clientY - state.panY,
+      moved: false,
+      time: performance.now()
     };
     zoomViewport.classList.add('is-panning');
-    zoomViewport.setPointerCapture(e.pointerId);
+    try {
+      zoomViewport.setPointerCapture(e.pointerId);
+    } catch (_) {}
   });
 
   zoomViewport.addEventListener('pointermove', (e) => {
-    if (!panDrag) return;
+    if (!panDrag || pinchState || e.pointerId !== panDrag.pointerId) return;
+    if (Math.hypot(e.clientX - panDrag.clientX, e.clientY - panDrag.clientY) > 6) {
+      panDrag.moved = true;
+    }
     state.panX = e.clientX - panDrag.startX;
     state.panY = e.clientY - panDrag.startY;
     applyZoomTransform();
   });
 
-  const endPan = () => {
+  const endPan = (e) => {
+    if (!panDrag) return;
+    const wasTap = !panDrag.moved && panDrag.pointerType === 'touch';
+    const now = performance.now();
     panDrag = null;
     zoomViewport.classList.remove('is-panning');
+
+    if (wasTap && !pinchState) {
+      if (now - zoomedTap.time < 300 && Math.hypot(e.clientX - zoomedTap.x, e.clientY - zoomedTap.y) < 34) {
+        zoomedTap = { time: 0, x: 0, y: 0 };
+        resetZoom();
+      } else {
+        zoomedTap = { time: now, x: e.clientX, y: e.clientY };
+      }
+    }
   };
   zoomViewport.addEventListener('pointerup', endPan);
   zoomViewport.addEventListener('pointercancel', endPan);
 
   // =========================================================================
-  // LANGUAGE, TOC DIALOG (WITH LIGHT-DISMISS FALLBACK), TOOLBAR & SHORTCUTS
+  // LANGUAGE, IMMERSIVE FULL-PAGE MODE, TOC & SETTINGS SHEETS
   // =========================================================================
+  function setImmersive(enabled) {
+    state.immersive = Boolean(enabled);
+    document.body.classList.toggle('is-immersive', state.immersive);
+    if (immersiveBtn) immersiveBtn.setAttribute('aria-pressed', String(state.immersive));
+    if (mImmersiveBtn) mImmersiveBtn.setAttribute('aria-pressed', String(state.immersive));
+    if (exitImmersiveBtn) exitImmersiveBtn.hidden = !state.immersive;
+    updateLayoutMetrics();
+  }
+
+  if (immersiveBtn) immersiveBtn.addEventListener('click', () => setImmersive(!state.immersive));
+  if (exitImmersiveBtn) exitImmersiveBtn.addEventListener('click', () => setImmersive(false));
+  if (mImmersiveBtn) {
+    mImmersiveBtn.addEventListener('click', () => {
+      settingsDialog.close();
+      setImmersive(!state.immersive);
+    });
+  }
+
   function setLanguage(lang) {
     if (lang !== 'vi' && lang !== 'en') return;
     if (flipAnim.active || flipAnim.dragging) finishFlip(false);
     state.lang = lang;
 
-    // Update <html lang="..."> per modern-web-guidance html specification
     document.documentElement.lang = lang;
     const t = UI_TEXT[lang];
     document.title = t.htmlTitle;
@@ -1349,11 +1601,20 @@
     if (tocPdfHeading) tocPdfHeading.textContent = t.tocPdfHeading;
     if (tocPdfViLabel) tocPdfViLabel.textContent = t.tocPdfVi;
     if (tocPdfEnLabel) tocPdfEnLabel.textContent = t.tocPdfEn;
-    gestureHint.textContent = t.gestureHint;
+
+    gestureHint.textContent = isCoarsePointer() ? t.gestureMobile : t.gestureDesktop;
     tocTitle.textContent = t.tocTitle;
     closeTocLabel.textContent = t.closeLabel;
     tabChaptersBtn.textContent = t.tabChapters;
     tabThumbsBtn.textContent = t.tabThumbs;
+
+    if (settingsTitle) settingsTitle.textContent = t.settingsTitle;
+    if (mImmersiveLabel) mImmersiveLabel.textContent = t.mImmersive;
+    if (exitImmersiveLabel) exitImmersiveLabel.textContent = t.exitImmersive;
+    if (mSoundLabel) mSoundLabel.textContent = t.mSound;
+    if (mAutoPlayLabel) mAutoPlayLabel.textContent = t.mAutoPlay;
+    if (mThemeLabel) mThemeLabel.textContent = t.mTheme;
+    if (mFullscreenLabel) mFullscreenLabel.textContent = t.mFullscreen;
 
     langViBtn.setAttribute('aria-pressed', String(lang === 'vi'));
     langEnBtn.setAttribute('aria-pressed', String(lang === 'en'));
@@ -1365,7 +1626,6 @@
   function buildTocContents() {
     const t = UI_TEXT[state.lang];
 
-    // Chapters
     chapterList.innerHTML = '';
     for (const ch of CHAPTERS) {
       const li = document.createElement('li');
@@ -1391,7 +1651,6 @@
       chapterList.appendChild(li);
     }
 
-    // All 48 Page Thumbnails (using standard loading="lazy" without fetchpriority="low")
     thumbsGrid.innerHTML = '';
     for (let p = 1; p <= TOTAL_PAGES; p++) {
       const card = document.createElement('button');
@@ -1441,61 +1700,90 @@
     });
   }
 
-  // Native <dialog closedby="any"> + mandatory fallback for browsers without closedBy support (e.g. Safari)
+  function switchTocTab(mode) {
+    const isChapters = mode === 'chapters';
+    tabChaptersBtn.setAttribute('aria-selected', String(isChapters));
+    tabThumbsBtn.setAttribute('aria-selected', String(!isChapters));
+    chapterList.hidden = !isChapters;
+    thumbsGrid.hidden = isChapters;
+  }
+
   openTocBtn.addEventListener('click', () => {
+    switchTocTab('chapters');
     tocDialog.showModal();
   });
 
-  if (!('closedBy' in HTMLDialogElement.prototype)) {
-    tocDialog.addEventListener('click', (event) => {
-      if (event.target !== tocDialog) return;
-      const rect = tocDialog.getBoundingClientRect();
+  // Tapping the page counter badge ("12 / 48") jumps directly to the 48-page visual thumbnail grid
+  pageCounter.addEventListener('click', () => {
+    switchTocTab('thumbs');
+    tocDialog.showModal();
+    const currentThumb = thumbsGrid.querySelector('.thumb-card.is-current');
+    if (currentThumb) {
+      currentThumb.scrollIntoView({ block: 'center' });
+    }
+  });
+
+  if (openSettingsBtn && settingsDialog) {
+    openSettingsBtn.addEventListener('click', () => {
+      settingsDialog.showModal();
+    });
+  }
+
+  // Mandatory light-dismiss fallback for browsers without native HTMLDialogElement.closedBy support (e.g. iOS Safari)
+  function attachDialogLightDismissFallback(dlg) {
+    if (!dlg || 'closedBy' in HTMLDialogElement.prototype) return;
+    dlg.addEventListener('click', (event) => {
+      if (event.target !== dlg) return;
+      const rect = dlg.getBoundingClientRect();
       const isDialogContent =
         rect.top <= event.clientY &&
         event.clientY <= rect.top + rect.height &&
         rect.left <= event.clientX &&
         event.clientX <= rect.left + rect.width;
       if (isDialogContent) return;
-      tocDialog.close();
+      dlg.close();
     });
   }
+  attachDialogLightDismissFallback(tocDialog);
+  attachDialogLightDismissFallback(settingsDialog);
 
-  tabChaptersBtn.addEventListener('click', () => {
-    tabChaptersBtn.setAttribute('aria-selected', 'true');
-    tabThumbsBtn.setAttribute('aria-selected', 'false');
-    chapterList.hidden = false;
-    thumbsGrid.hidden = true;
-  });
+  tabChaptersBtn.addEventListener('click', () => switchTocTab('chapters'));
+  tabThumbsBtn.addEventListener('click', () => switchTocTab('thumbs'));
 
-  tabThumbsBtn.addEventListener('click', () => {
-    tabThumbsBtn.setAttribute('aria-selected', 'true');
-    tabChaptersBtn.setAttribute('aria-selected', 'false');
-    thumbsGrid.hidden = false;
-    chapterList.hidden = true;
-  });
-
-  // Toolbar Controls
+  // Shared Toggle Handlers (synced across Desktop Toolbar & Mobile Settings Sheet)
   langViBtn.addEventListener('click', () => setLanguage('vi'));
   langEnBtn.addEventListener('click', () => setLanguage('en'));
 
-  viewModeBtn.addEventListener('click', () => {
+  function toggleViewMode() {
     state.manualModeOverride = state.singleMode ? 'double' : 'single';
     resetZoom();
     updateLayoutMetrics();
-  });
+  }
+  viewModeBtn.addEventListener('click', toggleViewMode);
+  if (mViewModeBtn) {
+    mViewModeBtn.addEventListener('click', () => {
+      toggleViewMode();
+      settingsDialog.close();
+    });
+  }
 
-  soundToggleBtn.addEventListener('click', () => {
+  function toggleSound() {
     state.soundEnabled = !state.soundEnabled;
     soundToggleBtn.setAttribute('aria-pressed', String(state.soundEnabled));
-  });
+    if (mSoundBtn) mSoundBtn.setAttribute('aria-pressed', String(state.soundEnabled));
+  }
+  soundToggleBtn.addEventListener('click', toggleSound);
+  if (mSoundBtn) mSoundBtn.addEventListener('click', toggleSound);
 
-  autoPlayBtn.addEventListener('click', () => {
+  function toggleAutoPlay() {
     if (state.autoPlayTimer) {
       clearInterval(state.autoPlayTimer);
       state.autoPlayTimer = null;
       autoPlayBtn.setAttribute('aria-pressed', 'false');
+      if (mAutoPlayBtn) mAutoPlayBtn.setAttribute('aria-pressed', 'false');
     } else {
       autoPlayBtn.setAttribute('aria-pressed', 'true');
+      if (mAutoPlayBtn) mAutoPlayBtn.setAttribute('aria-pressed', 'true');
       state.autoPlayTimer = setInterval(() => {
         const atEnd = state.singleMode
           ? state.currentPage >= TOTAL_PAGES
@@ -1507,24 +1795,46 @@
         }
       }, 4200);
     }
-  });
+  }
+  autoPlayBtn.addEventListener('click', toggleAutoPlay);
+  if (mAutoPlayBtn) {
+    mAutoPlayBtn.addEventListener('click', () => {
+      toggleAutoPlay();
+      settingsDialog.close();
+    });
+  }
 
-  themeToggleBtn.addEventListener('click', () => {
+  function toggleTheme() {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = state.theme;
-    themeToggleBtn.setAttribute('aria-pressed', String(state.theme === 'light'));
-  });
+    const isLight = state.theme === 'light';
+    themeToggleBtn.setAttribute('aria-pressed', String(isLight));
+    if (mThemeBtn) mThemeBtn.setAttribute('aria-pressed', String(isLight));
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', isLight ? '#e2e8f0' : '#0b1120');
+  }
+  themeToggleBtn.addEventListener('click', toggleTheme);
+  if (mThemeBtn) mThemeBtn.addEventListener('click', toggleTheme);
 
-  fullscreenBtn.addEventListener('click', () => {
+  function toggleFullscreen() {
     if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
+      document.documentElement.requestFullscreen?.().catch(() => {});
     } else {
-      document.exitFullscreen().catch(() => {});
+      document.exitFullscreen?.().catch(() => {});
     }
-  });
+  }
+  fullscreenBtn.addEventListener('click', toggleFullscreen);
+  if (mFullscreenBtn) {
+    mFullscreenBtn.addEventListener('click', () => {
+      settingsDialog.close();
+      toggleFullscreen();
+    });
+  }
 
   document.addEventListener('fullscreenchange', () => {
-    fullscreenBtn.setAttribute('aria-pressed', String(Boolean(document.fullscreenElement)));
+    const isFs = Boolean(document.fullscreenElement);
+    fullscreenBtn.setAttribute('aria-pressed', String(isFs));
+    if (mFullscreenBtn) mFullscreenBtn.setAttribute('aria-pressed', String(isFs));
   });
 
   // Navigation buttons & slider
@@ -1542,7 +1852,11 @@
 
   // Keyboard shortcuts
   document.addEventListener('keydown', (e) => {
-    if (tocDialog.open) return;
+    if (tocDialog.open || (settingsDialog && settingsDialog.open)) return;
+    if (e.key === 'Escape' && state.immersive) {
+      setImmersive(false);
+      return;
+    }
     if (e.key === 'ArrowRight' || e.key === 'PageDown') {
       e.preventDefault();
       flipNext();
@@ -1568,6 +1882,14 @@
     if (flipAnim.active || flipAnim.peeling) finishFlip(false);
     updateLayoutMetrics();
   });
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => {
+      if (!flipAnim.active && !flipAnim.dragging && state.zoom <= 1.01) {
+        updateLayoutMetrics();
+      }
+    });
+  }
 
   // Boot
   const availableInlineLangs = window.INLINE_BOOK_DATA ? Object.keys(window.INLINE_BOOK_DATA) : ['vi', 'en'];
