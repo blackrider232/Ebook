@@ -49,8 +49,8 @@ def build_html(filename: str, inline_dict: dict, default_lang: str):
         js = f.read()
 
     first_cover = inline_dict[default_lang][1]
-    html = html.replace('<link rel="stylesheet" href="styles.css">', f"<style>\n{css}\n</style>")
-    html = html.replace('src="pages/vi/p01.webp"', f'src="{first_cover}"')
+    html = re.sub(r'<link rel="stylesheet" href="styles\.css[^"]*">', lambda _: f"<style>\n{css}\n</style>", html)
+    html = re.sub(r'src="pages/vi/p01\.webp[^"]*"', lambda _: f'src="{first_cover}"', html)
 
     payload_script = (
         "<script>\n"
@@ -58,7 +58,7 @@ def build_html(filename: str, inline_dict: dict, default_lang: str):
         "</script>\n"
         f"<script>\n{js}\n</script>"
     )
-    html = html.replace('<script src="flipbook.js"></script>', payload_script)
+    html = re.sub(r'<script src="flipbook\.js[^"]*"></script>', lambda _: payload_script, html)
 
     out_path = os.path.join(OUT_DIR, filename)
     with open(out_path, "w", encoding="utf-8") as f:

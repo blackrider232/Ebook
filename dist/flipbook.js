@@ -2,11 +2,12 @@
   'use strict';
 
   const TOTAL_PAGES = 48;
+  const ASSET_VERSION = '20261208b';
   const EMPTY_GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
   const PDF_DOWNLOAD_URLS = {
-    vi: 'https://drive.google.com/uc?export=download&id=1q8cDy1TZ5OBGNK7zH5eNkig_nV7A2aGW',
-    en: 'https://drive.google.com/uc?export=download&id=1Rh5tO8enXA8l5K8-huM3KkmlHAqPSJ1L'
+    vi: 'https://drive.google.com/uc?export=download&id=1rW0IcGGu3V6O0FyclgPaWuV0WZQsBvwp',
+    en: 'https://drive.google.com/uc?export=download&id=14TNchZvB5DaI87g66D4u_ZqWcJ_yzkRj'
   };
 
   const UI_TEXT = {
@@ -19,7 +20,7 @@
       downloadPdfAria: 'Tải file PDF gốc bản Tiếng Việt',
       tocPdfHeading: 'Tải ấn phẩm PDF gốc (InDesign chất lượng cao)',
       tocPdfVi: 'PDF Tiếng Việt (50.8 MB)',
-      tocPdfEn: 'PDF Tiếng Anh (49.2 MB)',
+      tocPdfEn: 'PDF Tiếng Anh (50.4 MB)',
       viewDouble: '2 trang',
       viewSingle: '1 trang',
       gestureDesktop: 'Kéo góc trang, bấm mép sách hoặc dùng phím ← → để lật trang • Lăn chuột để phóng to bản đồ',
@@ -49,7 +50,7 @@
       downloadPdfAria: 'Download original English PDF',
       tocPdfHeading: 'Download Original Print-Quality PDFs',
       tocPdfVi: 'Vietnamese PDF (50.8 MB)',
-      tocPdfEn: 'English PDF (49.2 MB)',
+      tocPdfEn: 'English PDF (50.4 MB)',
       viewDouble: '2 Pages',
       viewSingle: '1 Page',
       gestureDesktop: 'Drag page corners, click edges, or press ← → to flip • Scroll wheel to zoom into maps',
@@ -203,7 +204,7 @@
     if (window.INLINE_BOOK_DATA && window.INLINE_BOOK_DATA[lang] && window.INLINE_BOOK_DATA[lang][pageNum]) {
       return window.INLINE_BOOK_DATA[lang][pageNum];
     }
-    return `pages/${lang}/p${pad2(pageNum)}.webp`;
+    return `pages/${lang}/p${pad2(pageNum)}.webp?v=${ASSET_VERSION}`;
   }
 
   function getThumbSrc(lang, pageNum) {
@@ -211,7 +212,7 @@
     if (window.INLINE_BOOK_DATA && window.INLINE_BOOK_DATA[lang] && window.INLINE_BOOK_DATA[lang][pageNum]) {
       return window.INLINE_BOOK_DATA[lang][pageNum];
     }
-    return `thumbs/${lang}/p${pad2(pageNum)}.webp`;
+    return `thumbs/${lang}/p${pad2(pageNum)}.webp?v=${ASSET_VERSION}`;
   }
 
   function loadPageImage(lang, pageNum, priority = 'low') {

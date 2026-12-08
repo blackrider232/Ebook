@@ -2,15 +2,14 @@ import os
 import time
 import pymupdf
 from PIL import Image
-import io
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SRC_DIR = os.path.join(BASE_DIR, "source")
 DIST_DIR = os.path.join(BASE_DIR, "dist")
 
 BOOKS = {
-    "vi": os.path.join(SRC_DIR, "rochure final indesign bản tiếng việt 07.12.2026 .pdf"),
-    "en": os.path.join(SRC_DIR, "Brochure final indesign bản tiếng anh 27.12.2026.pdf"),
+    "vi": os.path.join(SRC_DIR, "Brochure final indesign bản tiếng việt 8.12.2026.pdf"),
+    "en": os.path.join(SRC_DIR, "Brochure final indesign bản tiếng anh 08.12.2026.pdf"),
 }
 
 HIGH_SIZE = 1800   # 1800x1800 px (~218 DPI) - crisp maps & typography
@@ -34,12 +33,10 @@ def render_pdf(lang: str, pdf_path: str):
         pix = page.get_pixmap(matrix=mat, alpha=False)
         img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
 
-        # Save high-res WebP
         high_path = os.path.join(out_pages, f"p{page_num:02d}.webp")
         img.save(high_path, format="WEBP", quality=84, method=4)
         total_high_bytes += os.path.getsize(high_path)
 
-        # Save thumbnail WebP
         thumb = img.resize((THUMB_SIZE, THUMB_SIZE), Image.Resampling.LANCZOS)
         thumb_path = os.path.join(out_thumbs, f"p{page_num:02d}.webp")
         thumb.save(thumb_path, format="WEBP", quality=78, method=4)
