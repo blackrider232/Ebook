@@ -2,7 +2,7 @@
   'use strict';
 
   const TOTAL_PAGES = 48;
-  const ASSET_VERSION = '20261209b';
+  const ASSET_VERSION = '20261209c';
   const EMPTY_GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
   const PDF_DOWNLOAD_URLS = {

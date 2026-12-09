@@ -905,7 +905,6 @@ body.is-immersive .app-footer {
    ========================================================================= */
 @media (max-width: 960px) {
   .btn-label,
-  .lang-full,
   .chapter-indicator {
     display: none;
   }
@@ -926,8 +925,8 @@ body.is-immersive .app-footer {
   }
 
   .lang-btn {
-    padding: 0.28rem 0.52rem;
-    font-size: 0.74rem;
+    padding: 0.28rem 0.48rem;
+    font-size: 0.72rem;
   }
 }
 

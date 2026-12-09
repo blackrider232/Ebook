@@ -913,7 +913,6 @@ body.is-immersive .app-footer {
    ========================================================================= */
 @media (max-width: 960px) {
   .btn-label,
-  .lang-full,
   .chapter-indicator {
     display: none;
   }
@@ -934,8 +933,8 @@ body.is-immersive .app-footer {
   }
 
   .lang-btn {
-    padding: 0.28rem 0.52rem;
-    font-size: 0.74rem;
+    padding: 0.28rem 0.48rem;
+    font-size: 0.72rem;
   }
 }
 
@@ -1144,12 +1143,8 @@ body.is-immersive .app-footer {
 
     <nav class="header-controls" aria-label="Công cụ điều khiển Ebook">
       <div class="lang-switch" role="group" aria-label="Chọn ngôn ngữ">
-        <button type="button" class="lang-btn" id="langViBtn" aria-pressed="true">
-          <span class="lang-short">VN</span><span class="lang-full"> Tiếng Việt</span>
-        </button>
-        <button type="button" class="lang-btn" id="langEnBtn" aria-pressed="false">
-          <span class="lang-short">EN</span><span class="lang-full"> English</span>
-        </button>
+        <button type="button" class="lang-btn" id="langViBtn" aria-pressed="true">Tiếng Việt</button>
+        <button type="button" class="lang-btn" id="langEnBtn" aria-pressed="false">English</button>
       </div>
 
       <a class="icon-btn icon-btn-accent" id="downloadPdfLink" href="https://drive.google.com/uc?export=download&amp;id=1U2uA_6UR8O-Is8o79ZwUzsPd1wrSMa4k" target="_blank" rel="noopener noreferrer" aria-label="Tải file PDF gốc bản Tiếng Việt">
@@ -1438,7 +1433,7 @@ window.INLINE_BOOK_DATA = {"en":{"1":"data:image/webp;base64,UklGRhrsAABXRUJQVlA
   'use strict';
 
   const TOTAL_PAGES = 48;
-  const ASSET_VERSION = '20261209b';
+  const ASSET_VERSION = '20261209c';
   const EMPTY_GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
   const PDF_DOWNLOAD_URLS = {
