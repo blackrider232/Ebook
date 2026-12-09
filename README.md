@@ -6,9 +6,9 @@
 
 - **Link đọc Ebook Song ngữ (Mặc định Tiếng Việt):** https://blackrider232.github.io/Ebook/
 - **Link mở sẵn bản Tiếng Anh:** https://blackrider232.github.io/Ebook/?lang=en
-- **Thư mục PDF gốc trên Google Drive:** [Mở thư mục Google Drive](https://drive.google.com/drive/folders/1pRTEQN91e6IkU1Bu4U9tQgBK6-bUWu-r?usp=sharing)
-  - [Tải trực tiếp PDF Tiếng Việt (08.12.2026)](https://drive.google.com/uc?export=download&id=1rW0IcGGu3V6O0FyclgPaWuV0WZQsBvwp)
-  - [Tải trực tiếp PDF Tiếng Anh (08.12.2026)](https://drive.google.com/uc?export=download&id=14TNchZvB5DaI87g66D4u_ZqWcJ_yzkRj)
+- **Thư mục PDF gốc trên Google Drive:** [Mở thư mục Google Drive](https://drive.google.com/drive/folders/1JcPMRBNO9oFVLOsv1mYT1vCaf2Dle-qg?usp=sharing)
+  - [Tải trực tiếp PDF Tiếng Việt (09.12.2026)](https://drive.google.com/uc?export=download&id=1U2uA_6UR8O-Is8o79ZwUzsPd1wrSMa4k)
+  - [Tải trực tiếp PDF Tiếng Anh (09.12.2026)](https://drive.google.com/uc?export=download&id=1uzBc-K-pRcFVGzZHiw5KWPlXwxG2IvcI)
 
 ## Cấu trúc thư mục
 

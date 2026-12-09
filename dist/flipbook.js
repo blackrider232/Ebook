@@ -2,12 +2,12 @@
   'use strict';
 
   const TOTAL_PAGES = 48;
-  const ASSET_VERSION = '20261208b';
+  const ASSET_VERSION = '20261209';
   const EMPTY_GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
   const PDF_DOWNLOAD_URLS = {
-    vi: 'https://drive.google.com/uc?export=download&id=1rW0IcGGu3V6O0FyclgPaWuV0WZQsBvwp',
-    en: 'https://drive.google.com/uc?export=download&id=14TNchZvB5DaI87g66D4u_ZqWcJ_yzkRj'
+    vi: 'https://drive.google.com/uc?export=download&id=1U2uA_6UR8O-Is8o79ZwUzsPd1wrSMa4k',
+    en: 'https://drive.google.com/uc?export=download&id=1uzBc-K-pRcFVGzZHiw5KWPlXwxG2IvcI'
   };
 
   const UI_TEXT = {
@@ -19,7 +19,7 @@
       downloadPdfBtn: 'Tải PDF',
       downloadPdfAria: 'Tải file PDF gốc bản Tiếng Việt',
       tocPdfHeading: 'Tải ấn phẩm PDF gốc (InDesign chất lượng cao)',
-      tocPdfVi: 'PDF Tiếng Việt (50.8 MB)',
+      tocPdfVi: 'PDF Tiếng Việt (50.9 MB)',
       tocPdfEn: 'PDF Tiếng Anh (50.4 MB)',
       viewDouble: '2 trang',
       viewSingle: '1 trang',
@@ -49,7 +49,7 @@
       downloadPdfBtn: 'Download PDF',
       downloadPdfAria: 'Download original English PDF',
       tocPdfHeading: 'Download Original Print-Quality PDFs',
-      tocPdfVi: 'Vietnamese PDF (50.8 MB)',
+      tocPdfVi: 'Vietnamese PDF (50.9 MB)',
       tocPdfEn: 'English PDF (50.4 MB)',
       viewDouble: '2 Pages',
       viewSingle: '1 Page',

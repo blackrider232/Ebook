@@ -8,8 +8,8 @@ SRC_DIR = os.path.join(BASE_DIR, "source")
 DIST_DIR = os.path.join(BASE_DIR, "dist")
 
 BOOKS = {
-    "vi": os.path.join(SRC_DIR, "Brochure final indesign bản tiếng việt 8.12.2026.pdf"),
-    "en": os.path.join(SRC_DIR, "Brochure final indesign bản tiếng anh 08.12.2026.pdf"),
+    "vi": os.path.join(SRC_DIR, "Brochure final indesign bản tiếng việt 09.12.2026.pdf"),
+    "en": os.path.join(SRC_DIR, "Brochure final indesign bản tiếng anh 09.12.2026.pdf"),
 }
 
 HIGH_SIZE = 1800   # 1800x1800 px (~218 DPI) - crisp maps & typography
