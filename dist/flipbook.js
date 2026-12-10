@@ -2,12 +2,12 @@
   'use strict';
 
   const TOTAL_PAGES = 48;
-  const ASSET_VERSION = '20261209c';
+  const ASSET_VERSION = '20261210';
   const EMPTY_GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
   const PDF_DOWNLOAD_URLS = {
-    vi: 'https://drive.google.com/uc?export=download&id=1U2uA_6UR8O-Is8o79ZwUzsPd1wrSMa4k',
-    en: 'https://drive.google.com/uc?export=download&id=1uzBc-K-pRcFVGzZHiw5KWPlXwxG2IvcI'
+    vi: 'https://drive.google.com/uc?export=download&id=1bjAf3Q-UYEJWpiMP5EUc9kidKVczs0Zj',
+    en: 'https://drive.google.com/uc?export=download&id=1vQuVIYQgxHIDnPOAPbHN5J9wKsshDa1H'
   };
 
   const UI_TEXT = {
@@ -19,8 +19,8 @@
       downloadPdfBtn: 'Tải PDF',
       downloadPdfAria: 'Tải file PDF gốc bản Tiếng Việt',
       tocPdfHeading: 'Tải ấn phẩm PDF gốc (InDesign chất lượng cao)',
-      tocPdfVi: 'PDF Tiếng Việt (50.9 MB)',
-      tocPdfEn: 'PDF Tiếng Anh (50.4 MB)',
+      tocPdfVi: 'PDF Tiếng Việt (50.3 MB)',
+      tocPdfEn: 'PDF Tiếng Anh (49.9 MB)',
       viewDouble: '2 trang',
       viewSingle: '1 trang',
       gestureDesktop: 'Kéo góc trang, bấm mép sách hoặc dùng phím ← → để lật trang • Lăn chuột để phóng to bản đồ',
@@ -49,8 +49,8 @@
       downloadPdfBtn: 'Download PDF',
       downloadPdfAria: 'Download original English PDF',
       tocPdfHeading: 'Download Original Print-Quality PDFs',
-      tocPdfVi: 'Vietnamese PDF (50.9 MB)',
-      tocPdfEn: 'English PDF (50.4 MB)',
+      tocPdfVi: 'Vietnamese PDF (50.3 MB)',
+      tocPdfEn: 'English PDF (49.9 MB)',
       viewDouble: '2 Pages',
       viewSingle: '1 Page',
       gestureDesktop: 'Drag page corners, click edges, or press ← → to flip • Scroll wheel to zoom into maps',
@@ -82,7 +82,7 @@
     { page: 12, vi: 'Du lịch & Hệ thống Di sản Văn hóa', en: 'Tourism & Cultural Heritage Sites' },
     { page: 14, vi: 'Mục tiêu Phát triển KT-XH giai đoạn 2026 – 2030', en: 'Socio-Economic Targets (2026 – 2030)' },
     { page: 16, vi: 'Định hướng Thu hút FDI & Địa bàn Ưu tiên', en: 'FDI Priority Sectors & Priority Locations' },
-    { page: 18, vi: 'Quy hoạch Tổng thể Thủ đô Tầm nhìn 100 năm', en: 'Ha Noi Capital Master Plan (100-Year Vision)' },
+    { page: 18, vi: 'Quy hoạch Thủ đô Hà Nội', en: 'Ha Noi Capital Master Plan' },
     { page: 20, vi: 'Liên kết Vùng & Chùm Đô thị Vệ tinh Hướng tâm', en: 'Regional Connectivity & Satellite Urban Clusters' },
     { page: 24, vi: '9 Cực Động lực Tăng trưởng & 9 Trục Phát triển', en: '9 Growth Poles & 9 Development Corridors' },
     { page: 28, vi: '9 Trung tâm, Hạ tầng Kỹ thuật & Đô thị TOD', en: '9 Centers, Technical Infrastructure & TOD Model' },
