@@ -2,12 +2,12 @@
   'use strict';
 
   const TOTAL_PAGES = 48;
-  const ASSET_VERSION = '20261210';
+  const ASSET_VERSION = '20261211';
   const EMPTY_GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
   const PDF_DOWNLOAD_URLS = {
-    vi: 'https://drive.google.com/uc?export=download&id=1bjAf3Q-UYEJWpiMP5EUc9kidKVczs0Zj',
-    en: 'https://drive.google.com/uc?export=download&id=1vQuVIYQgxHIDnPOAPbHN5J9wKsshDa1H'
+    vi: 'https://drive.google.com/uc?export=download&id=1wWQ3yqvXCTw-Xqxq59C_9lHSDhe2cVSx',
+    en: 'https://drive.google.com/uc?export=download&id=1aa6dE5HONlgQ1bFAiOmZHCB_us4VS58c'
   };
 
   const UI_TEXT = {
