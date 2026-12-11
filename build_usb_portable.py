@@ -134,7 +134,6 @@ CSHARP_SOURCE = r"""
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Drawing;
 using System.IO;
 using System.IO.Compression;
 using System.Net;
@@ -149,7 +148,7 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("Ấn phẩm Xúc tiến Đầu tư Hà Nội 2026 - Bản Portable USB")]
 [assembly: AssemblyCompany("SCE - Trung tâm Xúc tiến đầu tư và Hỗ trợ doanh nghiệp Hà Nội")]
 [assembly: AssemblyProduct("E-Brochure Hà Nội 2026")]
-[assembly: AssemblyVersion("1.0.2026.1210")]
+[assembly: AssemblyVersion("1.1.2026.1211")]
 
 namespace HaNoiEbookPortable
 {
@@ -159,11 +158,42 @@ namespace HaNoiEbookPortable
         private static volatile bool Running = true;
         private static TcpListener Listener;
 
+        private static readonly Stopwatch Clock = Stopwatch.StartNew();
+        private static long LastHeartbeatMs = 0;
+        private static long CloseRequestedAtMs = -1;
+        private static volatile bool PageEverServed = false;
+
+        private const string HeartbeatScript = @"
+<script>
+(function(){
+  var ping = function(){
+    fetch('/__heartbeat?t=' + Date.now(), { cache: 'no-store', keepalive: true }).catch(function(){});
+  };
+  ping();
+  setInterval(ping, 2500);
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState === 'visible') ping();
+  });
+  window.addEventListener('pagehide', function(){
+    try {
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon('/__closed', '1');
+      } else {
+        fetch('/__closed?t=' + Date.now(), { keepalive: true });
+      }
+    } catch (_) {}
+  });
+})();
+</script>
+</body>";
+
         [STAThread]
         static int Main(string[] args)
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+
+            bool isSelfTest = args != null && args.Length > 0 && args[0] == "--self-test";
 
             try
             {
@@ -171,7 +201,7 @@ namespace HaNoiEbookPortable
             }
             catch (Exception ex)
             {
-                if (args != null && args.Length > 0 && args[0] == "--self-test")
+                if (isSelfTest)
                 {
                     Console.Error.WriteLine("LOAD_FAIL: " + ex.Message);
                     return 2;
@@ -181,8 +211,9 @@ namespace HaNoiEbookPortable
             }
 
             Listener = new TcpListener(IPAddress.Loopback, 0);
-            Listener.Start();
+            Listener.Start(128);
             int port = ((IPEndPoint)Listener.LocalEndpoint).Port;
+            Interlocked.Exchange(ref LastHeartbeatMs, Clock.ElapsedMilliseconds);
 
             Thread serverThread = new Thread(ServerLoop);
             serverThread.IsBackground = true;
@@ -191,17 +222,18 @@ namespace HaNoiEbookPortable
             string url = "http://127.0.0.1:" + port + "/";
             string chromiumExe = FindChromiumBrowser();
 
-            if (args != null && args.Length > 0 && args[0] == "--self-test")
+            if (isSelfTest)
             {
                 try
                 {
                     using (WebClient wc = new WebClient())
                     {
-                        byte[] html = wc.DownloadData(url);
+                        string htmlStr = Encoding.UTF8.GetString(wc.DownloadData(url));
                         byte[] js = wc.DownloadData(url + "flipbook.js?v=test");
                         byte[] p1 = wc.DownloadData(url + "pages/vi/p01.webp?v=test");
                         byte[] p48 = wc.DownloadData(url + "pages/en/p48.webp?v=test");
-                        if (html.Length < 1000 || js.Length < 1000 || p1.Length < 1000 || p48.Length < 1000)
+                        byte[] hb = wc.DownloadData(url + "__heartbeat");
+                        if (!htmlStr.Contains("/__heartbeat") || js.Length < 1000 || p1.Length < 1000 || p48.Length < 1000 || hb.Length == 0)
                             return 3;
                     }
                     string reportPath = args.Length > 1 ? args[1] : null;
@@ -216,47 +248,69 @@ namespace HaNoiEbookPortable
                 }
             }
 
-            if (!string.IsNullOrEmpty(chromiumExe))
+            // Launch dedicated frameless App Window (works seamlessly even when Edge/Chrome is already running!)
+            try
             {
-                string tempProfile = Path.Combine(Path.GetTempPath(), "SCE_Ebook_2026_" + Guid.NewGuid().ToString("N").Substring(0, 8));
-                try
+                if (!string.IsNullOrEmpty(chromiumExe))
                 {
-                    Directory.CreateDirectory(tempProfile);
                     ProcessStartInfo psi = new ProcessStartInfo
                     {
                         FileName = chromiumExe,
                         Arguments = string.Format(
-                            "--app=\"{0}\" --user-data-dir=\"{1}\" --no-first-run --no-default-browser-check --disable-background-mode --disable-extensions --disable-sync --disable-features=Translate,EdgeSidebar --window-size=1440,900 --start-maximized",
-                            url, tempProfile),
+                            "--app=\"{0}\" --proxy-bypass-list=\"<-loopback>\" --no-first-run --no-default-browser-check --window-size=1440,900 --start-maximized",
+                            url),
                         UseShellExecute = false
                     };
-                    using (Process proc = Process.Start(psi))
-                    {
-                        if (proc != null)
-                        {
-                            proc.WaitForExit();
-                        }
-                    }
+                    Process.Start(psi);
                 }
-                finally
+                else
                 {
-                    Running = false;
-                    try { Listener.Stop(); } catch { }
-                    Thread.Sleep(150);
-                    try { if (Directory.Exists(tempProfile)) Directory.Delete(tempProfile, true); } catch { }
+                    Process.Start(url);
                 }
             }
-            else
+            catch (Exception ex)
             {
-                // Fallback if neither Edge nor Chrome is installed at standard paths
-                Process.Start(url);
-                using (Form helper = BuildFallbackForm(url))
-                {
-                    Application.Run(helper);
-                }
+                MessageBox.Show("Không thể mở cửa sổ trình chiếu: " + ex.Message, "E-Brochure Hà Nội 2026", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 Running = false;
                 try { Listener.Stop(); } catch { }
+                return 1;
             }
+
+            // Keep loopback server alive until the Ebook window closes!
+            // - Before first page load: allow up to 60s for slow USB / cold browser startup.
+            // - When window sends /__closed (on window [X]): wait 3.5s grace period so F5 Refresh cancels shutdown cleanly.
+            // - While open (even minimized under Chromium 60s background timer throttling): 180s idle safety timeout.
+            const long StartupGraceMs = 60000;
+            const long CloseGraceMs = 3500;
+            const long IdleTimeoutMs = 180000;
+
+            while (Running)
+            {
+                Thread.Sleep(400);
+                long now = Clock.ElapsedMilliseconds;
+                long closeReq = Interlocked.Read(ref CloseRequestedAtMs);
+                long lastBeat = Interlocked.Read(ref LastHeartbeatMs);
+
+                if (!PageEverServed)
+                {
+                    if (now > StartupGraceMs) break;
+                    continue;
+                }
+
+                if (closeReq > 0 && (now - closeReq) >= CloseGraceMs)
+                {
+                    // Window closed and was not an F5 refresh
+                    break;
+                }
+
+                if ((now - lastBeat) > IdleTimeoutMs)
+                {
+                    break;
+                }
+            }
+
+            Running = false;
+            try { Listener.Stop(); } catch { }
             return 0;
         }
 
@@ -276,7 +330,22 @@ namespace HaNoiEbookPortable
                         using (MemoryStream ms = new MemoryStream())
                         {
                             es.CopyTo(ms);
-                            Assets[key] = ms.ToArray();
+                            byte[] raw = ms.ToArray();
+                            if (string.Equals(key, "index.html", StringComparison.OrdinalIgnoreCase))
+                            {
+                                string html = Encoding.UTF8.GetString(raw);
+                                int idx = html.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
+                                if (idx >= 0)
+                                {
+                                    html = html.Substring(0, idx) + HeartbeatScript + html.Substring(idx + 7);
+                                }
+                                else
+                                {
+                                    html += HeartbeatScript;
+                                }
+                                raw = Encoding.UTF8.GetBytes(html);
+                            }
+                            Assets[key] = raw;
                         }
                     }
                 }
@@ -327,6 +396,7 @@ namespace HaNoiEbookPortable
                 try
                 {
                     TcpClient client = Listener.AcceptTcpClient();
+                    client.NoDelay = true;
                     ThreadPool.QueueUserWorkItem(HandleClient, client);
                 }
                 catch
@@ -342,16 +412,18 @@ namespace HaNoiEbookPortable
             using (NetworkStream ns = client.GetStream())
             {
                 client.ReceiveTimeout = 5000;
-                client.SendTimeout = 10000;
+                client.SendTimeout = 15000;
                 try
                 {
-                    StreamReader reader = new StreamReader(ns, Encoding.ASCII, false, 1024, true);
-                    string requestLine = reader.ReadLine();
+                    string requestLine = ReadAsciiLine(ns);
                     if (string.IsNullOrEmpty(requestLine)) return;
 
-                    // Drain headers
-                    string line;
-                    while (!string.IsNullOrEmpty(line = reader.ReadLine())) { }
+                    // Drain HTTP request headers cleanly directly from NetworkStream (no StreamReader buffer over-read)
+                    while (true)
+                    {
+                        string hdrLine = ReadAsciiLine(ns);
+                        if (string.IsNullOrEmpty(hdrLine)) break;
+                    }
 
                     string[] parts = requestLine.Split(' ');
                     if (parts.Length < 2) return;
@@ -360,7 +432,32 @@ namespace HaNoiEbookPortable
                     int qIdx = rawPath.IndexOf('?');
                     if (qIdx >= 0) rawPath = rawPath.Substring(0, qIdx);
                     rawPath = Uri.UnescapeDataString(rawPath).TrimStart('/');
+
+                    if (string.Equals(rawPath, "__heartbeat", StringComparison.OrdinalIgnoreCase))
+                    {
+                        PageEverServed = true;
+                        Interlocked.Exchange(ref LastHeartbeatMs, Clock.ElapsedMilliseconds);
+                        Interlocked.Exchange(ref CloseRequestedAtMs, -1);
+                        byte[] ok = Encoding.ASCII.GetBytes("ok");
+                        WriteHeader(ns, "200 OK", "text/plain", ok.Length);
+                        ns.Write(ok, 0, ok.Length);
+                        return;
+                    }
+
+                    if (string.Equals(rawPath, "__closed", StringComparison.OrdinalIgnoreCase))
+                    {
+                        Interlocked.Exchange(ref CloseRequestedAtMs, Clock.ElapsedMilliseconds);
+                        byte[] bye = Encoding.ASCII.GetBytes("bye");
+                        WriteHeader(ns, "200 OK", "text/plain", bye.Length);
+                        ns.Write(bye, 0, bye.Length);
+                        return;
+                    }
+
                     if (string.IsNullOrEmpty(rawPath)) rawPath = "index.html";
+
+                    PageEverServed = true;
+                    Interlocked.Exchange(ref LastHeartbeatMs, Clock.ElapsedMilliseconds);
+                    Interlocked.Exchange(ref CloseRequestedAtMs, -1);
 
                     byte[] body;
                     if (!Assets.TryGetValue(rawPath, out body))
@@ -379,13 +476,27 @@ namespace HaNoiEbookPortable
             }
         }
 
+        private static string ReadAsciiLine(Stream s)
+        {
+            StringBuilder sb = new StringBuilder(128);
+            int b;
+            while ((b = s.ReadByte()) != -1)
+            {
+                if (b == '\n') break;
+                if (b != '\r') sb.Append((char)b);
+                if (sb.Length > 4096) break;
+            }
+            if (b == -1 && sb.Length == 0) return null;
+            return sb.ToString();
+        }
+
         private static void WriteHeader(Stream s, string status, string contentType, int contentLength)
         {
             string hdr =
                 "HTTP/1.1 " + status + "\r\n" +
                 "Content-Type: " + contentType + "\r\n" +
                 "Content-Length: " + contentLength + "\r\n" +
-                "Cache-Control: public, max-age=3600\r\n" +
+                "Cache-Control: no-cache\r\n" +
                 "Connection: close\r\n\r\n";
             byte[] b = Encoding.ASCII.GetBytes(hdr);
             s.Write(b, 0, b.Length);
@@ -404,31 +515,6 @@ namespace HaNoiEbookPortable
                 case ".svg": return "image/svg+xml";
                 default: return "application/octet-stream";
             }
-        }
-
-        private static Form BuildFallbackForm(string url)
-        {
-            Form f = new Form
-            {
-                Text = "E-Brochure Hà Nội 2026 (Portable)",
-                Size = new Size(420, 165),
-                StartPosition = FormStartPosition.CenterScreen,
-                FormBorderStyle = FormBorderStyle.FixedDialog,
-                MaximizeBox = false
-            };
-            Label lbl = new Label
-            {
-                Text = "E-Brochure Hà Nội 2026 đang mở trên trình duyệt mặc định.\r\nGiữ cửa sổ nhỏ này mở trong khi đọc sách và bấm Đóng khi kết thúc.",
-                Dock = DockStyle.Top,
-                Height = 72,
-                Padding = new Padding(14, 14, 14, 4)
-            };
-            Button btnOpen = new Button { Text = "Mở lại trang Ebook", Width = 150, Height = 32, Left = 48, Top = 82 };
-            btnOpen.Click += (s, e) => Process.Start(url);
-            Button btnClose = new Button { Text = "Đóng ứng dụng", Width = 140, Height = 32, Left = 212, Top = 82 };
-            btnClose.Click += (s, e) => f.Close();
-            f.Controls.AddRange(new Control[] { lbl, btnOpen, btnClose });
-            return f;
         }
     }
 }
