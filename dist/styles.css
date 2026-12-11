@@ -540,6 +540,32 @@ body.is-immersive .app-footer {
   opacity: 0;
 }
 
+.offline-toast {
+  position: fixed;
+  top: calc(var(--header-h) + var(--safe-top) + 0.75rem);
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  z-index: 60;
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--accent-gold);
+  border-radius: 0.65rem;
+  padding: 0.6rem 1rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  max-width: calc(100% - 2rem);
+  text-align: center;
+}
+
+.offline-toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
 /* Footer Scrub Bar */
 .app-footer {
   min-height: calc(var(--footer-h) + var(--safe-bottom));

@@ -39,7 +39,8 @@
       mSound: 'Âm thanh lật giấy',
       mAutoPlay: 'Tự động lật',
       mTheme: 'Nền Sáng / Tối',
-      mFullscreen: 'Toàn màn hình'
+      mFullscreen: 'Toàn màn hình',
+      offlinePdfNotice: 'Thiết bị đang ngoại tuyến (Offline). Vui lòng kết nối Internet để tải file PDF gốc từ Google Drive.'
     },
     en: {
       htmlTitle: 'Ha Noi — Connecting Opportunities for Investment and Development | E-Brochure 2026',
@@ -69,7 +70,8 @@
       mSound: 'Page Flip Sound',
       mAutoPlay: 'Auto-Flip Slideshow',
       mTheme: 'Light / Dark Theme',
-      mFullscreen: 'Fullscreen'
+      mFullscreen: 'Fullscreen',
+      offlinePdfNotice: 'Device is offline. Please connect to the Internet to download the original PDF from Google Drive.'
     }
   };
 
@@ -1891,6 +1893,32 @@
       }
     });
   }
+
+  // Graceful offline guard when running from USB without Internet
+  let toastTimer = null;
+  function showOfflineToast(msg) {
+    let toast = document.getElementById('offlineToast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'offlineToast';
+      toast.className = 'offline-toast';
+      toast.setAttribute('role', 'status');
+      document.body.appendChild(toast);
+    }
+    toast.textContent = msg;
+    toast.classList.add('is-visible');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 3600);
+  }
+
+  document.querySelectorAll('#downloadPdfLink, .toc-pdf-link').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      if (navigator.onLine === false) {
+        e.preventDefault();
+        showOfflineToast(UI_TEXT[state.lang].offlinePdfNotice);
+      }
+    });
+  });
 
   // Boot
   const availableInlineLangs = window.INLINE_BOOK_DATA ? Object.keys(window.INLINE_BOOK_DATA) : ['vi', 'en'];

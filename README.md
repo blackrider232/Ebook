@@ -13,12 +13,16 @@
 ## Cấu trúc thư mục
 
 - `dist/`: Bộ Web App tĩnh chất lượng cao (`1800x1800 px` WebP, tải từng trang ~290 KB/trang), tự động triển khai lên GitHub Pages qua `.github/workflows/pages.yml`.
-- `standalone/`: Bộ file `.html` độc lập (gói toàn bộ ảnh, CSS, JS vào 1 file duy nhất, bấm đúp mở chạy offline không cần mạng):
-  - `Ebook-Brochure-HaNoi-2026-SongNgu-VI-EN.html` (Song ngữ Việt – Anh)
-  - `Ebook-Brochure-HaNoi-2026-TiengViet.html` (Riêng Tiếng Việt)
-  - `Ebook-Brochure-HaNoi-2026-English.html` (Riêng Tiếng Anh)
+- `standalone/`: Bộ file `.html` độc lập gọn nhẹ (`1350×1350 px`, gói toàn bộ ảnh, CSS, JS vào 1 file duy nhất để gửi Zalo/Email):
+  - `Ebook-Brochure-HaNoi-2026-SongNgu-VI-EN.html` (Song ngữ Việt – Anh, ~20 MB)
+  - `Ebook-Brochure-HaNoi-2026-TiengViet.html` (Riêng Tiếng Việt, ~10 MB)
+  - `Ebook-Brochure-HaNoi-2026-English.html` (Riêng Tiếng Anh, ~10 MB)
+- `usb-portable/`: Bộ đóng gói chuyên dụng chép USB đi công tác / trình chiếu hội trường lớn (100% offline, giữ nguyên độ phân giải gốc `1800×1800 px` Ultra-HD):
+  - `Ebook-Brochure-HaNoi-2026-Portable.exe` (~29 MB — Ứng dụng Windows Portable 1 file duy nhất, mở thẳng cửa sổ ứng dụng tràn viền không thanh địa chỉ, chạy ngay không cần cài đặt hay quyền Admin)
+  - `Ebook-Brochure-HaNoi-2026-SongNgu-UltraHD.html` (~37 MB — 1 file `.html` Ultra-HD `1800×1800 px` tương thích cả Windows, MacBook, Linux và không bị Windows SmartScreen chặn)
 - `extract_pages.py`: Script trích xuất và tối ưu trang PDF từ `source/` sang WebP (`dist/pages` & `dist/thumbs`).
 - `build_standalone.py`: Script đóng gói các file `.html` độc lập vào `standalone/`.
+- `build_usb_portable.py`: Script đóng gói file `.html` Ultra-HD và biên dịch file `.exe` Portable vào `usb-portable/`.
 - `requirements.txt`: Danh sách thư viện Python dùng cho bước trích xuất/đóng gói lại khi cập nhật PDF mới.
 
 ## Cách cập nhật lại khi có bản PDF InDesign mới
@@ -28,4 +32,5 @@ python -m venv .venv
 .\.venv\Scripts\pip install -r requirements.txt
 .\.venv\Scripts\python extract_pages.py
 .\.venv\Scripts\python build_standalone.py
+.\.venv\Scripts\python build_usb_portable.py
 ```

@@ -548,6 +548,32 @@ body.is-immersive .app-footer {
   opacity: 0;
 }
 
+.offline-toast {
+  position: fixed;
+  top: calc(var(--header-h) + var(--safe-top) + 0.75rem);
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  z-index: 60;
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--accent-gold);
+  border-radius: 0.65rem;
+  padding: 0.6rem 1rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  max-width: calc(100% - 2rem);
+  text-align: center;
+}
+
+.offline-toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
 /* Footer Scrub Bar */
 .app-footer {
   min-height: calc(var(--footer-h) + var(--safe-bottom));
@@ -1470,7 +1496,8 @@ window.INLINE_BOOK_DATA = {"en":{"1":"data:image/webp;base64,UklGRtgcAQBXRUJQVlA
       mSound: 'Âm thanh lật giấy',
       mAutoPlay: 'Tự động lật',
       mTheme: 'Nền Sáng / Tối',
-      mFullscreen: 'Toàn màn hình'
+      mFullscreen: 'Toàn màn hình',
+      offlinePdfNotice: 'Thiết bị đang ngoại tuyến (Offline). Vui lòng kết nối Internet để tải file PDF gốc từ Google Drive.'
     },
     en: {
       htmlTitle: 'Ha Noi — Connecting Opportunities for Investment and Development | E-Brochure 2026',
@@ -1500,7 +1527,8 @@ window.INLINE_BOOK_DATA = {"en":{"1":"data:image/webp;base64,UklGRtgcAQBXRUJQVlA
       mSound: 'Page Flip Sound',
       mAutoPlay: 'Auto-Flip Slideshow',
       mTheme: 'Light / Dark Theme',
-      mFullscreen: 'Fullscreen'
+      mFullscreen: 'Fullscreen',
+      offlinePdfNotice: 'Device is offline. Please connect to the Internet to download the original PDF from Google Drive.'
     }
   };
 
@@ -3322,6 +3350,32 @@ window.INLINE_BOOK_DATA = {"en":{"1":"data:image/webp;base64,UklGRtgcAQBXRUJQVlA
       }
     });
   }
+
+  // Graceful offline guard when running from USB without Internet
+  let toastTimer = null;
+  function showOfflineToast(msg) {
+    let toast = document.getElementById('offlineToast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'offlineToast';
+      toast.className = 'offline-toast';
+      toast.setAttribute('role', 'status');
+      document.body.appendChild(toast);
+    }
+    toast.textContent = msg;
+    toast.classList.add('is-visible');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 3600);
+  }
+
+  document.querySelectorAll('#downloadPdfLink, .toc-pdf-link').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      if (navigator.onLine === false) {
+        e.preventDefault();
+        showOfflineToast(UI_TEXT[state.lang].offlinePdfNotice);
+      }
+    });
+  });
 
   // Boot
   const availableInlineLangs = window.INLINE_BOOK_DATA ? Object.keys(window.INLINE_BOOK_DATA) : ['vi', 'en'];
